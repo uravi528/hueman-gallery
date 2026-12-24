@@ -61,3 +61,11 @@ An empty staging database does not contain existing galleries. On Vercel Preview
 ### Studio invitation trouble
 
 A sign-in link cannot create staff accounts. Check Authentication → Users in the project matching the Preview URL variable. If necessary, create the photographer there with a strong password and confirm their identity. Grant the verified UUID the role in step 4 and log in again. Keep public signups off. Password sign-in works without configuring email delivery. Additional inquiry answers appear in the existing Studio message, with no schema change.
+
+## Originals and post suggestions
+
+In a download-enabled client gallery, open a photograph and choose **Save original**. Once the full file is ready, choose **Save or share** on browsers with native file sharing or **Download original**. Check the destination in Photos or Files. The browser cannot verify a camera-roll save. Multiple files still use a ZIP.
+
+In **Studio → Galleries → Edit → Photos**, use **Check for duplicates** when prompted. The check reads matching-size originals and older files with missing size data. It groups identical SHA-256 fingerprints within that gallery. Review cover, favorite and star labels before confirming removal. Re-exports and similar frames can differ. Avoid simultaneous uploads to the same gallery from different tabs because the check runs locally against the loaded gallery.
+
+Portfolio picks prioritize the cover, starred photos and landscape framing. Client picks prioritize favorites and portrait framing. These are suggestions based on metadata. Check permission and the actual crop before publishing. Nothing is posted automatically. No new variables or migrations are needed for these controls.

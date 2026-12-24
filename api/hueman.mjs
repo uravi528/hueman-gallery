@@ -286,7 +286,9 @@ export default async function handler(req, res) {
       let q = db
         .from("photos")
         .select(
-          g.allow_downloads ? "id,thumb_path,storage_path" : "id,thumb_path",
+          g.allow_downloads
+            ? "id,thumb_path,storage_path,width,height"
+            : "id,thumb_path",
         )
         .eq("gallery_id", g.id);
       if (preview) q = q.eq("is_preview", true);

@@ -6,7 +6,8 @@ import { request } from "../lib/api";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { brandUrl } from "../lib/supabase";
-import { downloadFile } from "../lib/image";
+import { SavePhoto } from "./SavePhoto";
+import { Shortlist } from "./Shortlist";
 import type { Gallery, Photo, Theme, GridSize } from "../lib/types";
 
 export default function ClientGallery() {
@@ -21,6 +22,7 @@ export default function ClientGallery() {
   const [codeErr, setCodeErr] = useState("");
 
   const [downloading, waitZip] = useState(false);
+  const [saving, save] = useState<{ url: string; name: string } | null>(null);
   const [transfer, display] = useState("");
   const [selectMode, setSelectMode] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -37,6 +39,8 @@ export default function ClientGallery() {
         request("portal", { slug, code })
           .then((data) => {
             if (data.locked) {
+              save(null);
+              setLbIndex(null);
               setUnlocked(false);
               lock(true);
               setCode("");
@@ -102,14 +106,14 @@ export default function ClientGallery() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (lbIndex === null) return;
+      if (lbIndex === null || saving) return;
       if (e.key === "Escape") setLbIndex(null);
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lbIndex, step]);
+  }, [lbIndex, step, saving]);
 
   if (!g || !unlocked)
     return (
@@ -178,7 +182,7 @@ export default function ClientGallery() {
     if (!allow) return;
     if (!photoUrl(p.storage_path))
       return display("Original unavailable. Reopen your gallery.");
-    downloadFile(photoUrl(p.storage_path), filename(p, i));
+    save({ url: photoUrl(p.storage_path), name: filename(p, i) });
   }
   async function downloadMany() {
     if (!allow) return;
@@ -188,13 +192,14 @@ export default function ClientGallery() {
         ? photos.filter((p) => picked.has(p.id))
         : photos;
     if (!list.length || downloading) return;
+    if (list.length === 1) return downloadOne(list[0], photos.indexOf(list[0]));
     waitZip(true);
     display("Preparing originals…");
     try {
       await archive(list, urls, (n) =>
         display(n + " / " + list.length + " originals"),
       );
-      display("Archive ready");
+      display("Archive ready. Check your selected folder or Downloads.");
     } catch (e) {
       display(
         e instanceof Error && e.name === "AbortError"
@@ -305,6 +310,15 @@ export default function ClientGallery() {
         </div>
       </section>
 
+      {allow && saving && <SavePhoto {...saving} close={() => save(null)} />}
+      {allow && (
+        <Shortlist
+          photos={photos}
+          urls={urls}
+          favorites={[...picked]}
+          open={(p) => setLbIndex(photos.indexOf(p))}
+        />
+      )}
       <div className="actions">
         <div className="count">
           <b>{photos.length}</b> photographs
@@ -472,7 +486,7 @@ export default function ClientGallery() {
                 <path d="M7 10l5 5 5-5" />
                 <path d="M12 15V3" />
               </svg>
-              Download full resolution
+              Save original
             </button>
           )}
         </div>

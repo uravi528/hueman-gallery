@@ -22,6 +22,7 @@ try {
   let inquiry, saved, feedback;
   const image =
     "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+  let originals = false;
   await page.route("**/*", (route) => {
     const req = route.request();
     if (!req.url().startsWith("http://127.0.0.1:5187/")) return route.abort();
@@ -76,10 +77,23 @@ try {
                   progress: "Planning",
                   client_notes: "",
                   title: "Test client",
-                  allow_downloads: false,
+                  allow_downloads: originals,
                 },
-                photos: [{ id: "one", thumb_path: "thumb" }],
+                photos: [
+                  {
+                    id: "one",
+                    thumb_path: "thumb",
+                    ...(originals
+                      ? {
+                          storage_path: "original.gif",
+                          width: 800,
+                          height: 1000,
+                        }
+                      : {}),
+                  },
+                ],
                 urls: {
+                  "original.gif": image,
                   thumb:
                     "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==",
                 },
@@ -205,6 +219,30 @@ try {
   const files = unzipSync(readFileSync(await (await zipped).path()));
   assert.deepEqual([...files["hueman-001.png"]], [1, 2, 3]);
   assert.deepEqual([...files["hueman-002.jpeg"]], [4, 5, 6]);
+  originals = true;
+  await page.reload();
+  await page.fill("[type=password]", "correct");
+  await page.getByText("Enter gallery").click();
+  await page.getByText("Ideas for your post").click();
+  await page.getByText("Feed crop").click();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", {
+      value: async () => {
+        throw new DOMException("Cancelled", "AbortError");
+      },
+    });
+  });
+  await page.getByText("Save original").click();
+  await page.getByText("Save or share").click();
+  await page.getByText("Sharing cancelled.").waitFor();
+  const original = page.waitForEvent("download");
+  await page.getByRole("dialog").getByText("Download original").click();
+  assert.deepEqual(
+    readFileSync(await (await original).path()),
+    Buffer.from(image.split(",")[1], "base64"),
+  );
+  await page.getByText(/Download requested/).waitFor();
   await page.goto("http://127.0.0.1:5187/studio");
   await page.getByLabel("Studio email").waitFor();
   await page.getByRole("button", { name: "Email link", exact: true }).click();
@@ -246,7 +284,27 @@ try {
     },
   );
   await page.route("https://local-test.invalid/rest/v1/photos**", (route) =>
-    route.fulfill({ json: [] }),
+    route.fulfill({
+      json: ["alpha", "renamed", "different"].map((id, i) => ({
+        id,
+        thumb_path: "thumb-" + id,
+        storage_path: id + ".jpg",
+        file_size: 3,
+        width: i ? 800 : 1500,
+        height: 1000,
+        original_name: id + ".jpg",
+      })),
+    }),
+  );
+  await page.route(
+    "https://local-test.invalid/storage/v1/object/**",
+    (route) => {
+      if (route.request().method() === "POST")
+        return route.fulfill({ json: [] });
+      return route.fulfill({
+        body: route.request().url().includes("different") ? "xyz" : "abc",
+      });
+    },
   );
   await page.route("https://local-test.invalid/auth/v1/token**", (route) =>
     route.fulfill({
@@ -303,6 +361,24 @@ try {
     "/g/test",
   );
   await page.getByText("Edit", { exact: true }).click();
+  await page.getByText("Check for duplicates").click();
+  await page.getByText("Identical originals", { exact: true }).waitFor();
+  assert.equal(await page.getByText("Remove copy").count(), 2);
+  assert.equal(
+    await page
+      .locator(".shortlist")
+      .getByText(/different.jpg/)
+      .count(),
+    0,
+  );
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles({
+      name: "third.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from("abc"),
+    });
+  await page.getByText(/Skipped 1 identical upload/).waitFor();
   await page.getByLabel("Gallery name").fill("Updated portraits");
   await page.getByLabel("Location", { exact: true }).fill("Hunter College");
   await page.getByLabel("Date", { exact: true }).fill("2026-06-01");
@@ -325,7 +401,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Mobile navigation, inquiry, access gate, favorites, notes and view-only controls passed",
+    "Mobile downloads, cancellation, duplicate review, recommendations, navigation, inquiry and access checks passed",
   );
 } finally {
   await browser.close();

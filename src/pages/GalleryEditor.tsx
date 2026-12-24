@@ -1,3 +1,5 @@
+import { Shortlist } from "./Shortlist";
+import { candidates, fingerprint } from "../lib/contactSheet";
 import { draft } from "./Letter";
 import { CodeControl } from "./Access";
 import { Wordmark } from "../Brand";
@@ -45,18 +47,32 @@ export default function GalleryEditor() {
       nav("/studio");
       return;
     }
+
+    const all: Photo[] = [];
+    for (;;) {
+      const { data, error } = await supabase
+        .from("photos")
+        .select("*")
+        .eq("gallery_id", id)
+        .order("sort_order")
+        .order("id")
+        .range(all.length, all.length + 499);
+      if (error) {
+        alert("Unable to check the full gallery. Please reload.");
+        nav("/studio");
+        return;
+      }
+      all.push(...data);
+      if (data.length < 500) break;
+    }
+    setPhotos(all);
     setG(gal as Gallery);
     if (location.hash)
       requestAnimationFrame(() =>
         document.getElementById(location.hash.slice(1))?.scrollIntoView(),
       );
-    const { data: ph } = await supabase
-      .from("photos")
-      .select("*")
-      .eq("gallery_id", id)
-      .order("sort_order", { ascending: true });
-    await sign((ph ?? []).map((p) => p.thumb_path));
-    setPhotos((ph as Photo[]) ?? []);
+    for (let i = 0; i < all.length; i += 100)
+      await sign(all.slice(i, i + 100).map((p) => p.thumb_path));
   }
 
   const [status, report] = useState("");
@@ -95,114 +111,201 @@ export default function GalleryEditor() {
     report("Saved");
     return true;
   }
-  // ---- photo upload (appears live as each finishes) ----
+  const hashes = useRef(new Map<string, string>());
+  const [checking, setChecking] = useState(false);
+  const [groups, group] = useState<string[][]>([]);
+  const [notice, notify] = useState("");
+  const possible = candidates(photos);
+  const [verified, verify] = useState<Photo[] | null>(null);
+  function locate(p: Photo) {
+    choose("All");
+    requestAnimationFrame(() => {
+      const el = document.getElementById("photo-" + p.id);
+      el?.focus();
+      el?.scrollIntoView({ block: "center" });
+    });
+  }
+  async function original(p: Photo) {
+    const cached = hashes.current.get(p.storage_path);
+    if (cached) return cached;
+    const { data, error } = await supabase.storage
+      .from("photos")
+      .download(p.storage_path);
+    if (error || !data)
+      throw Error(
+        "Could not verify an original. Check your connection and retry.",
+      );
+    const hash = await fingerprint(data);
+    hashes.current.set(p.storage_path, hash);
+    return hash;
+  }
+  async function scan() {
+    if (checking) return;
+    setChecking(true);
+    const matches = new Map<string, string[]>();
+    try {
+      for (const [i, p] of possible.entries()) {
+        notify("Checking originals " + (i + 1) + " / " + possible.length);
+        const hash = await original(p);
+        matches.set(hash, [...(matches.get(hash) || []), p.id]);
+      }
+      const copies = [...matches.values()].filter((ids) => ids.length > 1);
+      group(copies);
+      verify(photos);
+      notify(
+        copies.length
+          ? "Identical files found. Keep one from each set."
+          : "No identical originals found.",
+      );
+    } catch (e) {
+      notify(String(e));
+    } finally {
+      setChecking(false);
+    }
+  }
   async function uploadPhotos(files: FileList | File[]) {
-    if (!g) return;
+    if (!g || checking) return;
     const incoming = Array.from(files).filter((f) =>
       f.type.startsWith("image/"),
     );
-
-    // Files already in this gallery, keyed by "name|size".
-    const existing = new Set(
-      photos
-        .filter((p) => p.original_name && p.file_size != null)
-        .map((p) => `${p.original_name}|${p.file_size}`),
-    );
-
-    // Skip ones already present + de-dupe within this same drop.
-    const seen = new Set<string>();
-    const list: File[] = [];
-    let skipped = 0;
-    for (const f of incoming) {
-      const sig = `${f.name}|${f.size}`;
-      if (existing.has(sig) || seen.has(sig)) {
-        skipped++;
-        continue;
+    setChecking(true);
+    notify("");
+    try {
+      const seen = new Set<string>();
+      const list: File[] = [];
+      let skipped = 0;
+      for (const [i, file] of incoming.entries()) {
+        setProgress("Checking uploads " + (i + 1) + " / " + incoming.length);
+        const hash = await fingerprint(file);
+        let duplicate = seen.has(hash);
+        if (!duplicate)
+          for (const p of photos) {
+            if (p.file_size != null && p.file_size !== file.size) continue;
+            if ((await original(p)) === hash) {
+              duplicate = true;
+              break;
+            }
+          }
+        if (duplicate) skipped++;
+        else {
+          seen.add(hash);
+          list.push(file);
+        }
       }
-      seen.add(sig);
-      list.push(f);
-    }
+      if (skipped) notify("Skipped " + skipped + " identical upload(s).");
+      if (!list.length) {
+        setProgress("");
+        return;
+      }
+      const base = photos.length;
+      let done = 0,
+        failed = 0;
+      for (const file of list) {
+        setProgress(
+          `Uploading ${done + 1} of ${list.length}…${skipped ? `  ·  skipped ${skipped} duplicate${skipped > 1 ? "s" : ""}` : ""}`,
+        );
+        try {
+          const { thumbBlob, width, height } = await processImage(file);
+          const key = crypto.randomUUID();
+          const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+          const fullPath = `${g.id}/${key}.${ext}`;
+          const thumbPath = `${g.id}/thumb-${key}.jpg`;
 
-    if (list.length === 0) {
+          {
+            const { error } = await supabase.storage
+              .from("photos")
+              .upload(fullPath, file, { upsert: false });
+            if (error) throw error;
+          }
+          {
+            const { error } = await supabase.storage
+              .from("photos")
+              .upload(thumbPath, thumbBlob, { upsert: false });
+            if (error) throw error;
+          }
+          const { data: row } = await supabase
+            .from("photos")
+            .insert({
+              gallery_id: g.id,
+              storage_path: fullPath,
+              thumb_path: thumbPath,
+              width,
+              height,
+              original_name: file.name,
+              file_size: file.size,
+              is_preview: false,
+              sort_order: base + done,
+            })
+            .select()
+            .single();
+          // Show it on our side immediately, as soon as it lands.
+          if (row) await sign([thumbPath]);
+          else throw Error("Photo record failed");
+          if (row) setPhotos((prev) => [...prev, row as Photo]);
+        } catch (e) {
+          failed++;
+          alert("Upload failed: " + file.name);
+          console.error(e);
+        }
+        done++;
+      }
       setProgress(
         skipped
-          ? `Skipped ${skipped} duplicate${skipped > 1 ? "s" : ""} — already in this gallery.`
-          : "",
+          ? `Done — added ${list.length - failed}, skipped ${skipped} duplicate${skipped > 1 ? "s" : ""}.`
+          : `Done — added ${list.length - failed}.`,
       );
       setTimeout(() => setProgress(""), 4000);
-      return;
+    } catch (e) {
+      setProgress(String(e));
+    } finally {
+      setChecking(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
-
-    const base = photos.length;
-    let done = 0,
-      failed = 0;
-    for (const file of list) {
-      setProgress(
-        `Uploading ${done + 1} of ${list.length}…${skipped ? `  ·  skipped ${skipped} duplicate${skipped > 1 ? "s" : ""}` : ""}`,
-      );
-      try {
-        const { thumbBlob, width, height } = await processImage(file);
-        const key = crypto.randomUUID();
-        const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-        const fullPath = `${g.id}/${key}.${ext}`;
-        const thumbPath = `${g.id}/thumb-${key}.jpg`;
-
-        {
-          const { error } = await supabase.storage
-            .from("photos")
-            .upload(fullPath, file, { upsert: false });
-          if (error) throw error;
-        }
-        {
-          const { error } = await supabase.storage
-            .from("photos")
-            .upload(thumbPath, thumbBlob, { upsert: false });
-          if (error) throw error;
-        }
-        const { data: row } = await supabase
-          .from("photos")
-          .insert({
-            gallery_id: g.id,
-            storage_path: fullPath,
-            thumb_path: thumbPath,
-            width,
-            height,
-            original_name: file.name,
-            file_size: file.size,
-            is_preview: false,
-            sort_order: base + done,
-          })
-          .select()
-          .single();
-        // Show it on our side immediately, as soon as it lands.
-        if (row) await sign([thumbPath]);
-        else throw Error("Photo record failed");
-        if (row) setPhotos((prev) => [...prev, row as Photo]);
-      } catch (e) {
-        failed++;
-        alert("Upload failed: " + file.name);
-        console.error(e);
-      }
-      done++;
-    }
-    setProgress(
-      skipped
-        ? `Done — added ${list.length - failed}, skipped ${skipped} duplicate${skipped > 1 ? "s" : ""}.`
-        : `Done — added ${list.length - failed}.`,
-    );
-    setTimeout(() => setProgress(""), 4000);
   }
 
   async function removePhoto(p: Photo) {
-    if (!window.confirm("Remove this photo?")) return;
-    const { error } = await supabase.from("photos").delete().eq("id", p.id);
-    if (error) return alert(error.message);
-    const removed = await supabase.storage
-      .from("photos")
-      .remove([p.storage_path, p.thumb_path]);
-    if (removed.error) alert(removed.error.message);
-    setPhotos((prev) => prev.filter((x) => x.id !== p.id));
-    if (g?.cover_path === p.thumb_path) patch({ cover_path: null });
+    if (checking) return;
+    const protectedPhoto =
+      g?.cover_path === p.thumb_path ||
+      p.is_preview ||
+      g?.favorites?.includes(p.id);
+    if (
+      !window.confirm(
+        (protectedPhoto ? "This is a cover, favorite or starred photo. " : "") +
+          "Permanently remove " +
+          (p.original_name || "this original") +
+          " from the gallery?",
+      )
+    )
+      return;
+    setChecking(true);
+    try {
+      const { error } = await supabase
+        .from("photos")
+        .delete()
+        .eq("id", p.id)
+        .select("id")
+        .single();
+      if (error) return alert(error.message);
+      const paths = [p.storage_path, p.thumb_path].filter(
+        (path) =>
+          !photos.some(
+            (x) =>
+              x.id !== p.id &&
+              (x.storage_path === path || x.thumb_path === path),
+          ),
+      );
+      if (paths.length) {
+        const removed = await supabase.storage.from("photos").remove(paths);
+        if (removed.error) alert(removed.error.message);
+      }
+      notify("Photo removed. Review any remaining copies below.");
+      setPhotos((prev) => prev.filter((x) => x.id !== p.id));
+      if (g?.cover_path === p.thumb_path && paths.includes(p.thumb_path))
+        patch({ cover_path: null });
+    } finally {
+      setChecking(false);
+    }
   }
 
   async function togglePreview(p: Photo) {
@@ -682,6 +785,61 @@ export default function GalleryEditor() {
             />
             {progress && <div className="progress">{progress}</div>}
 
+            {possible.length > 0 && verified !== photos && (
+              <div className="shortlist">
+                <strong>{possible.length} files need a duplicate check</strong>
+                <p>
+                  Matching sizes or missing size records. Checking reads these
+                  originals and may use mobile data.
+                </p>
+                <button className="btn" disabled={checking} onClick={scan}>
+                  Check for duplicates
+                </button>
+              </div>
+            )}
+            <p role="status">{notice}</p>
+            {groups.map((ids) => {
+              const copies = photos.filter((p) => ids.includes(p.id));
+              return (
+                copies.length > 1 && (
+                  <section key={ids[0]} className="shortlist">
+                    <strong>Identical originals</strong>
+                    <div>
+                      {copies.map((p) => (
+                        <button
+                          disabled={checking}
+                          key={p.id}
+                          onClick={() => removePhoto(p)}
+                        >
+                          <img src={urls[p.thumb_path]} alt="" />
+                          {p.original_name} · #{photos.indexOf(p) + 1}{" "}
+                          {g.favorites?.includes(p.id) && "Favorite "}{" "}
+                          {p.is_preview && "Starred "}{" "}
+                          {p.thumb_path === g.cover_path && "Cover "}
+                          <br />
+                          Remove copy
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )
+              );
+            })}
+            <Shortlist
+              photos={photos}
+              favorites={g.favorites || []}
+              urls={urls}
+              studio
+              cover={g.cover_path}
+              open={locate}
+            />
+            <Shortlist
+              photos={photos}
+              favorites={g.favorites || []}
+              urls={urls}
+              clientPreview
+              open={locate}
+            />
             {!g.is_public && (
               <p className="hint-line">
                 Choose your cover and star previews here before turning on
@@ -724,6 +882,8 @@ export default function GalleryEditor() {
                   .map((p) => (
                     <div
                       key={p.id}
+                      tabIndex={-1}
+                      id={"photo-" + p.id}
                       className={`thumb ${p.is_preview ? "is-preview" : ""} ${g.cover_path === p.thumb_path ? "is-cover" : ""}`}
                     >
                       <img

@@ -56,21 +56,3 @@ export function makeSlug(title: string): string {
   const rand = crypto.randomUUID();
   return `${base}-${rand}`;
 }
-
-// Force a real download of a (possibly cross-origin) image.
-export async function downloadFile(url: string, filename: string): Promise<void> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw Error("Download expired");
-    const blob = await res.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  } catch {
-    window.open(url, '_blank');
-  }
-}
