@@ -53,23 +53,6 @@ export function makeSlug(title: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'gallery';
-  const rand = Math.random().toString(36).slice(2, 8);
+  const rand = crypto.randomUUID();
   return `${base}-${rand}`;
-}
-
-// Force a real download of a (possibly cross-origin) image.
-export async function downloadFile(url: string, filename: string): Promise<void> {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  } catch {
-    window.open(url, '_blank');
-  }
 }
