@@ -1,3 +1,4 @@
+import { Wordmark } from "../Brand";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -43,7 +44,7 @@ export default function Login() {
       <div className="auth-wrap">
         <div className="auth-card fade">
           <div className="brand serif">
-            Hueman
+            <Wordmark />
           </div>
 
           {mode === "password" ? (

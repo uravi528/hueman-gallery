@@ -1,3 +1,4 @@
+import { Wordmark } from "../Brand";
 import { editablePages, people } from "../lib/identity";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -76,7 +77,7 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
         />
       </label>
       <label>
-        Film URL or uploaded file
+        Film URL (including Instagram Reels) or uploaded file
         <input value={film} onChange={(e) => setFilm(e.target.value)} />
       </label>
       <label>
@@ -169,7 +170,7 @@ export default function Studio({ session }: { session: Session }) {
     <div className="app workspace">
       <aside>
         <Link className="serif" to="/">
-          Hueman ↗
+          <Wordmark />
         </Link>
         {tabs.map((t, i) => (
           <button

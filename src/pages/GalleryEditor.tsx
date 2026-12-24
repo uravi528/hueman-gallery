@@ -1,3 +1,4 @@
+import { Wordmark } from "../Brand";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase, brandUrl } from "../lib/supabase";
@@ -228,7 +229,7 @@ export default function GalleryEditor() {
       <header>
         <div className="bar">
           <div className="brand serif">
-            Hueman
+            <Wordmark />
           </div>
           <button
             className="btn"

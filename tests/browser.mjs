@@ -71,6 +71,16 @@ try {
   });
   await page.goto("http://127.0.0.1:5187/");
   await page.locator("h1").waitFor();
+  assert.equal(await page.locator(".signature").innerText(), "hueman.");
+  assert.equal(
+    await page.locator(".contact-links a").first().getAttribute("href"),
+    "https://www.instagram.com/hueman.story/",
+  );
+  assert.equal(
+    await page.locator(".contact-links a").last().getAttribute("href"),
+    "mailto:huemanstory2181@gmail.com",
+  );
+  assert.equal(await page.locator("main a[href$='/reels/']").count(), 1);
   assert.equal(
     await page.locator(".caption small").textContent(),
     "Photography and film by Hetu & Urav",

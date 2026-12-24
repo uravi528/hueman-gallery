@@ -1,3 +1,4 @@
+import { ContactLinks, Email, Reels } from "../Brand";
 import { brand, people } from "../lib/identity";
 import { Masthead, Opening, NameStory } from "./Identity";
 import { useEffect, useState } from "react";
@@ -56,6 +57,9 @@ function Booking({ slots }: Pick<Site, "slots">) {
       }}
     >
       <h2 className="serif">Plan a shoot</h2>
+      <p>
+        Prefer email? <Email />
+      </p>
       <p>
         Send a general inquiry or request an available time in{" "}
         {Intl.DateTimeFormat().resolvedOptions().timeZone}.
@@ -237,6 +241,7 @@ export default function ShowcaseIndex() {
                 )}
                 <article className="paper">
                   {slug !== "home" && <p>{page.body}</p>}
+                  {!page.film && home && <Reels />}
                   {page.film?.startsWith("films/") ? (
                     <video controls playsInline src={urls[page.film]} />
                   ) : (
@@ -356,6 +361,7 @@ export default function ShowcaseIndex() {
             Top ↑
           </button>
         </div>
+        <ContactLinks />
       </footer>
     </div>
   );

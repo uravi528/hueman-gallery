@@ -1,3 +1,4 @@
+import { Wordmark, ContactLinks } from "../Brand";
 import { request } from "../lib/api";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
@@ -59,7 +60,7 @@ export default function Showcase() {
             <img className="sc-logo" src={brandUrl(g.logo_url)} alt="" />
           ) : (
             <div className="sc-brand serif">
-              Hueman
+              <Wordmark />
             </div>
           )}
           {g.intro_text && <div className="sc-eyebrow">{g.intro_text}</div>}
@@ -91,17 +92,16 @@ export default function Showcase() {
       {/* FOOTER CTA */}
       <footer className="sc-foot">
         <div className="serif sc-foot-mark">
-          Hueman
+          <Wordmark />
         </div>
         <p>
           This is just a glimpse. The full story lives in the private gallery.
         </p>
-        <p className="sc-foot-sub">
-          Photography and film by Hetu & Urav
-        </p>
+        <p className="sc-foot-sub">Photography and film by Hetu & Urav</p>
         <Link className="sc-foot-link" to="/showcase">
           See more of our work →
         </Link>
+        <ContactLinks />
       </footer>
 
       {/* VIEW-ONLY LIGHTBOX */}

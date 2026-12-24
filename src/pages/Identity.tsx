@@ -1,3 +1,4 @@
+import { Wordmark, Reels } from "../Brand";
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
@@ -6,7 +7,7 @@ export function Masthead() {
   return (
     <div className="mast">
       <Link to="/" className="signature">
-        Hueman
+        <Wordmark />
       </Link>
       <Link to="/book">Inquire</Link>
       <button aria-label="Open menu" onClick={() => menu.current?.showModal()}>
@@ -30,6 +31,7 @@ export function Masthead() {
               {title}
             </Link>
           ))}
+          <Reels />
         </div>
       </dialog>
     </div>

@@ -416,3 +416,8 @@ body:has(.mast dialog[open]){overflow:hidden}
 @media(max-width:650px){.opening{padding:2rem 6vw 5rem;min-height:72svh}.advance{bottom:12px}.spreads a:nth-child(even){margin:0}.journal .spreads{padding-block:4rem}.journal .paper{padding-block:2rem}.journal .chapter{padding-block:0}.caption h1{font-size:13.5vw}}
 @media(prefers-reduced-motion:no-preference){html:has(.journal){scroll-behavior:smooth}}
 @media(prefers-reduced-motion:reduce){.journal *,.journal *:before{animation:none!important;transition:none!important}}
+.wordmark {font-family:"Playfair Display",Georgia,serif;font-weight:600;letter-spacing:-.025em;text-transform:none}
+.wordmark .dot {color:#b23a2e}
+[data-theme=dark] .wordmark .dot,.sc-brand .wordmark .dot {color:#ed7560}
+.end .contact-links,.contact-links {display:flex;justify-content:center;flex-wrap:wrap;gap:1rem 2rem;margin:2rem auto 0;padding:1.5rem 0 0;border-top:1px solid var(--line);font-size:.86rem;overflow-wrap:anywhere}
+.mast dialog div {gap:min(3vh,1.5rem)}

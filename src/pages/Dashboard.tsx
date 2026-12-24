@@ -1,3 +1,4 @@
+import { Wordmark } from "../Brand";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
@@ -63,7 +64,7 @@ export default function Dashboard({ session }: { session: Session }) {
         <div className="bar">
           <div>
             <div className="brand serif">
-              Hueman
+              <Wordmark />
             </div>
             <div className="brand-sub">photographer studio</div>
           </div>

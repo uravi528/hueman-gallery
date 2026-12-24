@@ -1,3 +1,4 @@
+import { Wordmark } from "../Brand";
 import { request } from "../lib/api";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
@@ -106,7 +107,9 @@ export default function ClientGallery() {
             void openGallery(code);
           }}
         >
-          <h1 className="serif">Hueman</h1>
+          <h1 className="serif">
+            <Wordmark />
+          </h1>
           <p>{codeErr || "Opening your gallery…"}</p>
           {codeErr && (
             <>
@@ -173,7 +176,7 @@ export default function ClientGallery() {
           ) : (
             <div>
               <div className="brand serif">
-                Hueman
+                <Wordmark />
               </div>
               <div className="brand-sub">Hetu &amp; Urav</div>
             </div>
