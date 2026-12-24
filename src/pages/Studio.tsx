@@ -1,10 +1,10 @@
 import { Wordmark } from "../Brand";
 import { editablePages, people } from "../lib/identity";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
 import Dashboard from "./Dashboard";
-import type { Page } from "./ShowcaseIndex";
+import { sections, type Page } from "./ShowcaseIndex";
 import { Link } from "react-router-dom";
 
 function Editor({ page, reload }: { page?: Page; reload: () => void }) {
@@ -118,6 +118,18 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
   );
 }
 type Entry = {
+  title: string;
+  location: string;
+  shoot_date: string;
+  progress: string;
+  client_name: string;
+  plan: string;
+  feedback: string;
+  testimonial: string;
+  published: boolean;
+  consent: boolean;
+  galleries: { title: string };
+  created_at: string;
   id: string;
   name: string;
   email: string;
@@ -131,7 +143,21 @@ type Entry = {
   actor: string;
 };
 export default function Studio({ session }: { session: Session }) {
-  const tabs = ["Galleries", "Website", "Availability", "Inquiries", "Audit"];
+  const tabs = [
+    "Galleries",
+    "Website",
+    "Availability",
+    "Inquiries",
+    "Audit",
+    "Feedback",
+    "Clients",
+    "Shoot planning",
+    "Editing queue",
+    "Branding",
+    "Stories & films",
+    "Overview",
+    "Settings",
+  ];
   const [tab, choose] = useState(0);
   const [options, setOptions] = useState<
     { public_slug: string; title: string }[]
@@ -139,10 +165,23 @@ export default function Studio({ session }: { session: Session }) {
   const [pages, setPages] = useState<Page[]>([]);
   const [rows, setRows] = useState<Entry[]>([]);
   const [message, show] = useState("");
+  const current = useRef(tab);
+  current.current = tab;
   async function load() {
+    if (current.current !== tab) return;
     show("");
-    if (!tab) return;
-    if (tab === 1) {
+    if (!tab || tab === 12) return;
+    if ([6, 7, 8, 9, 11].includes(tab)) {
+      const { data, error } = await db
+        .from("galleries")
+        .select("id,title,location,shoot_date,progress,client_name,plan")
+        .order("shoot_date", { ascending: tab === 7, nullsFirst: false });
+      if (current.current !== tab) return;
+      if (error) return show(error.message);
+      setRows(data as Entry[]);
+      return;
+    }
+    if (tab === 1 || tab === 10) {
       const { data } = await db
         .from("galleries")
         .select("public_slug,title")
@@ -150,14 +189,32 @@ export default function Studio({ session }: { session: Session }) {
       setOptions(data || []);
     }
     const { data, error } = await db
-      .from(["", "pages", "slots", "inquiries", "audit_events"][tab])
-      .select("*")
-      .order(["", "slug", "starts", "created_at", "at"][tab], {
-        ascending: tab < 3,
-      });
+      .from(
+        tab === 10
+          ? "pages"
+          : [
+              "",
+              "pages",
+              "slots",
+              "inquiries",
+              "audit_events",
+              "gallery_feedback",
+            ][tab],
+      )
+      .select(tab === 5 ? "*,galleries(title)" : "*")
+      .order(
+        tab === 10
+          ? "slug"
+          : ["", "slug", "starts", "created_at", "at", "created_at"][tab],
+        {
+          ascending: tab < 3,
+        },
+      );
+    if (current.current !== tab) return;
     if (error) return show(error.message);
-    if (tab === 1) setPages(editablePages(data as Page[]));
-    else setRows(data as Entry[]);
+    if (tab === 1 || tab === 10)
+      setPages(editablePages(data as unknown as Page[]));
+    else setRows(data as unknown as Entry[]);
   }
   useEffect(() => {
     void load();
@@ -172,16 +229,16 @@ export default function Studio({ session }: { session: Session }) {
         <Link className="serif" to="/">
           <Wordmark />
         </Link>
-        {tabs.map((t, i) => (
+        {[11, 6, 0, 2, 3, 7, 8, 1, 10, 5, 9, 4, 12].map((i) => (
           <button
-            key={t}
+            key={i}
             aria-pressed={tab === i}
             onClick={() => {
               setRows([]);
               choose(i);
             }}
           >
-            {t}
+            {tabs[i]}
           </button>
         ))}
         <button onClick={() => db.auth.signOut()}>Sign out</button>
@@ -193,7 +250,13 @@ export default function Studio({ session }: { session: Session }) {
           <div className="page">
             <h1 className="serif">{tabs[tab]}</h1>
             <p role="status">{message}</p>
-            {tab === 1 && (
+            {tab === 5 && !rows.length && !message && (
+              <p>
+                Client notes and testimonials will appear here. Only consented
+                quotes can be published.
+              </p>
+            )}
+            {(tab === 1 || tab === 10) && (
               <>
                 <datalist id="published-galleries">
                   {options.map((g) => (
@@ -202,25 +265,33 @@ export default function Studio({ session }: { session: Session }) {
                     </option>
                   ))}
                 </datalist>
-                <details>
-                  <summary>＋ New story</summary>
-                  <Editor reload={load} />
-                </details>
-                {pages.map((p) => (
-                  <details key={p.slug}>
-                    <summary>
-                      {p.slug === "about"
-                        ? "Who we are"
-                        : people.includes(p.slug)
-                          ? p.slug === "hetu"
-                            ? "Hetu’s bio"
-                            : "Urav’s bio"
-                          : p.title}{" "}
-                      · {p.published ? "Live" : "Draft"}
-                    </summary>
-                    <Editor page={p} reload={load} />
+                {tab === 10 && (
+                  <details>
+                    <summary>＋ New story</summary>
+                    <Editor reload={load} />
                   </details>
-                ))}
+                )}
+                {pages
+                  .filter((p) =>
+                    tab === 1
+                      ? sections.includes(p.slug) || people.includes(p.slug)
+                      : !sections.includes(p.slug) && !people.includes(p.slug),
+                  )
+                  .map((p) => (
+                    <details key={p.slug}>
+                      <summary>
+                        {p.slug === "about"
+                          ? "Who we are"
+                          : people.includes(p.slug)
+                            ? p.slug === "hetu"
+                              ? "Hetu’s bio"
+                              : "Uravi’s bio"
+                            : p.title}{" "}
+                        · {p.published ? "Live" : "Draft"}
+                      </summary>
+                      <Editor page={p} reload={load} />
+                    </details>
+                  ))}
               </>
             )}
             {tab === 2 && (
@@ -244,9 +315,109 @@ export default function Studio({ session }: { session: Session }) {
                 <button className="btn">Add slot</button>
               </form>
             )}
+            {tab === 12 && (
+              <section className="paper">
+                <h2>{session.user.email}</h2>
+                <p>Photographer account</p>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setRows([]);
+                    choose(0);
+                  }}
+                >
+                  Open Galleries to change password
+                </button>
+                <Link to="/client">View client entrance</Link>
+              </section>
+            )}
+            {tab === 11 && (
+              <section className="paper">
+                <h2>{rows.length} galleries</h2>
+                <p>
+                  {
+                    rows.filter(
+                      (r) =>
+                        r.shoot_date &&
+                        new Date(r.shoot_date + "T23:59") >= new Date(),
+                    ).length
+                  }{" "}
+                  upcoming shoots
+                </p>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setRows([]);
+                    choose(3);
+                  }}
+                >
+                  Review inquiries
+                </button>
+              </section>
+            )}
+            {tab >= 6 && tab <= 9 && !rows.length && (
+              <p>Create a gallery to get started.</p>
+            )}
             {rows.map((r) => (
               <article key={r.id || r.starts} className="paper">
-                {r.starts && new Date(r.starts).toLocaleString()}
+                {tab >= 6 ? (
+                  <>
+                    <h3>{r.client_name || r.title}</h3>
+                    <p>
+                      {[r.title, r.shoot_date, r.location]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    {tab === 7 && <p>{r.plan}</p>}
+                    {tab === 8 ? (
+                      <label>
+                        Progress
+                        <select
+                          value={r.progress}
+                          onChange={(e) =>
+                            db
+                              .from("galleries")
+                              .update({ progress: e.target.value })
+                              .eq("id", r.id)
+                              .then(done)
+                          }
+                        >
+                          {[
+                            ...new Set([
+                              r.progress,
+                              "Planning",
+                              "Photographed",
+                              "Editing",
+                              "Proofing",
+                              "Delivered",
+                            ]),
+                          ].map((x) => (
+                            <option key={x}>{x}</option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <p>{r.progress}</p>
+                    )}
+                    <Link
+                      to={
+                        "/manage/" +
+                        r.id +
+                        "#section-" +
+                        (tab === 9 ? 1 : tab === 7 ? 2 : 0)
+                      }
+                    >
+                      {tab === 9
+                        ? "Edit logo & watermark"
+                        : tab === 7
+                          ? "Edit shoot plan"
+                          : "Open gallery"}{" "}
+                      ↗
+                    </Link>
+                  </>
+                ) : (
+                  r.starts && new Date(r.starts).toLocaleString()
+                )}
                 {tab === 2 && (
                   <button
                     className="btn"
@@ -284,6 +455,40 @@ export default function Studio({ session }: { session: Session }) {
                         ),
                       )}
                     </select>
+                  </>
+                )}
+                {tab === 5 && (
+                  <>
+                    <h3>
+                      {r.galleries?.title} ·{" "}
+                      {new Date(r.created_at).toLocaleDateString()}
+                    </h3>
+                    {r.feedback && (
+                      <>
+                        <strong>Private feedback</strong>
+                        <p>{r.feedback}</p>
+                      </>
+                    )}
+                    {r.consent && r.testimonial && (
+                      <>
+                        <strong>Approved by client for anonymous use</strong>
+                        <blockquote>{r.testimonial}</blockquote>
+                        <button
+                          className="btn"
+                          onClick={() =>
+                            db
+                              .from("gallery_feedback")
+                              .update({ published: !r.published })
+                              .eq("id", r.id)
+                              .then(done)
+                          }
+                        >
+                          {r.published
+                            ? "Remove from homepage"
+                            : "Publish testimonial"}
+                        </button>
+                      </>
+                    )}
                   </>
                 )}
                 {tab === 4 && (

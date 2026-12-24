@@ -45,10 +45,23 @@ export default async function handler(req, res) {
   const { action, slug, code = "" } = b;
   const bad = () => fail(400, "Check your details and try again.");
   if (
-    !["site", "preview", "portal", "save", "inquire"].includes(action) ||
+    !["site", "preview", "portal", "save", "inquire", "feedback"].includes(
+      action,
+    ) ||
     JSON.stringify(b).length > 80000
   )
     return bad();
+  if (
+    process.env.VERCEL_ENV === "preview" &&
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    if (action === "site" || action === "preview")
+      return res.json({ publicPreview: true });
+    return fail(
+      503,
+      "This preview is read-only. Configure staging access to use this feature.",
+    );
+  }
   try {
     const db = createClient(
       process.env.VITE_SUPABASE_URL,
@@ -70,14 +83,12 @@ export default async function handler(req, res) {
     if (action === "inquire") {
       if (!validInquiry(b)) return bad();
       if (!(await limit("form:" + ip, 6))) return busy();
-      const { error } = await db
-        .from("inquiries")
-        .insert({
-          name: b.name,
-          email: b.email,
-          message: b.message,
-          starts: b.starts ?? null,
-        });
+      const { error } = await db.from("inquiries").insert({
+        name: b.name,
+        email: b.email,
+        message: b.message,
+        starts: b.starts ?? null,
+      });
       return error
         ? fail(409, "Could not submit. Refresh availability and retry.")
         : res.json({ ok: true });
@@ -89,7 +100,7 @@ export default async function handler(req, res) {
       const galleries = await result(
         db
           .from("galleries")
-          .select("title,public_slug,cover_path")
+          .select("id,title,public_slug,cover_path")
           .eq("is_public", true)
           .order("created_at", { ascending: false }),
       );
@@ -101,11 +112,44 @@ export default async function handler(req, res) {
           .gt("starts", new Date().toISOString())
           .order("starts"),
       );
+      const { data: quotes } = await db
+        .from("gallery_feedback")
+        .select("testimonial")
+        .eq("published", true)
+        .eq("consent", true)
+        .order("created_at", { ascending: false })
+        .limit(12);
+      const selects = galleries.length
+        ? await result(
+            db
+              .from("photos")
+              .select("gallery_id,thumb_path")
+              .in(
+                "gallery_id",
+                galleries.slice(0, 20).map((g) => g.id),
+              )
+              .eq("is_preview", true)
+              .order("sort_order")
+              .limit(40),
+          )
+        : [];
+      const frames = selects.slice(0, 12).map((p) => ({
+        path: p.thumb_path,
+        slug: galleries.find((g) => g.id === p.gallery_id)?.public_slug,
+      }));
       const urls = await sign(db, [
+        ...frames.map((f) => f.path),
         ...galleries.map((g) => g.cover_path),
         ...pages.map((p) => p.film).filter((p) => p?.startsWith("films/")),
       ]);
-      return res.json({ pages, galleries, slots, urls });
+      return res.json({
+        pages,
+        galleries,
+        slots,
+        urls,
+        frames,
+        quotes: quotes || [],
+      });
     }
     if (
       typeof slug !== "string" ||
@@ -148,6 +192,36 @@ export default async function handler(req, res) {
         return res.json({ locked: true });
       }
     }
+    if (action === "feedback") {
+      const { feedback, testimonial, consent } = b;
+      if (
+        typeof feedback !== "string" ||
+        typeof testimonial !== "string" ||
+        feedback.length > 3000 ||
+        testimonial.length > 800 ||
+        consent !== !!testimonial.trim() ||
+        (!feedback.trim() && !testimonial.trim())
+      )
+        return bad();
+      if (!(await limit("response:" + ip + ":" + g.id, 5))) return busy();
+      await result(
+        db.from("gallery_feedback").insert({
+          gallery_id: g.id,
+          feedback: feedback.trim(),
+          testimonial: testimonial.trim(),
+          consent,
+        }),
+      );
+      return res.json({ ok: true });
+    }
+    if (action === "portal") {
+      const { data: letter } = await db
+        .from("galleries")
+        .select("thank_you")
+        .eq("id", g.id)
+        .maybeSingle();
+      g.thank_you = letter?.thank_you;
+    }
     const photos = [];
     for (;;) {
       let q = db
@@ -188,14 +262,12 @@ export default async function handler(req, res) {
     }
     if (!preview)
       await result(
-        db
-          .from("audit_events")
-          .insert({
-            event: g.allow_downloads
-              ? "Gallery and originals issued"
-              : "Gallery viewed",
-            subject: g.id,
-          }),
+        db.from("audit_events").insert({
+          event: g.allow_downloads
+            ? "Gallery and originals issued"
+            : "Gallery viewed",
+          subject: g.id,
+        }),
       );
     const urls = await sign(db, [
       g.cover_path,

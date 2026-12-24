@@ -1,7 +1,7 @@
 import { SecretField, codeError } from "./Access";
 import { Wordmark } from "../Brand";
 import { useEffect, useState, useRef } from "react";
-import { originalOrigin } from "../lib/galleryLinks";
+
 import { Link, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
@@ -211,16 +211,7 @@ export default function Dashboard({ session }: { session: Session }) {
             value={search}
             onChange={(e) => filter(e.target.value)}
           />
-          {location.origin !== originalOrigin && (
-            <a
-              className="btn"
-              href={originalOrigin + "/"}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Manage original galleries ↗
-            </a>
-          )}
+
           <Link className="btn" to="/client">
             Client portal ↗
           </Link>

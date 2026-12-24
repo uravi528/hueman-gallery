@@ -44,11 +44,17 @@ $$;
 
 create table pages(slug text primary key check(slug ~ '^[a-z0-9-]+$'), title text not null, body text not null default '', showcase text default '', film text default '', published boolean default false);
 insert into pages(slug,title,body,published) values
-('home','The Human Experience','Photography and film by Hetu & Urav',true),
-('about','About us','We’re Hetu and Urav. The H in Hueman is for Hetu, the U for Urav. Hue is the colour we see in each story. Sometimes it’s the red your mum wore. Sometimes it’s the last bit of sunlight on a face you know by heart.',true),
-('mission','Our mission','To keep the small details of a changing life in view. A familiar hand on a shoulder. The way someone looks back before walking on.',true),
-('experience','The Human Experience','We begin with a conversation about who you are and what you want to remember. Together we choose a setting, plan the light and leave space for the unexpected. Your private gallery brings the finished work home.',true),
-('himanee','Himanee’s graduation','A graduation portrait holds two moments together. For Himanee, the cap and gown mark the end of a familiar routine and the first day of choosing what comes next.',true),
+('home','The Human Experience','Documentary photography & interview films by Hetu and Uravi',true),
+('about','About us','We’re Hetu and Uravi. We started by taking pictures of our friends. Somewhere between the two cameras we realised we were looking for the same thing. What would make this photograph mean something to the person in it?
+
+That’s how we found Hueman. H for Hetu, U for Uravi, and hue for the colour we see in a story. Sometimes a whole day comes back to you through one shade of purple.',true),
+('mission','Our mission','We want the person in the photograph to have a voice in the story. At a graduation we ask why you picked that field. When you’re building a brand we ask what made you start. Your answers shape what we photograph and what we keep in the film.',true),
+('experience','The Human Experience','We sit down with you and record a conversation. Tell us where it began, who was there, or what almost made you change your mind. We weave your own words into a short film alongside the photographs.
+
+We both photograph. Between us we carry a Sony α7 III and a Canon EOS R8, with different lenses and two ways of seeing the same moment.',true),
+('himanee','Himanee’s graduation','Hunter College · June 2026
+
+A purple gown against the green of the trees. A red apple on a graduation cap. And in between the portraits, a phone call that made Himanee smile.',true),
 ('parampara','Parampara by Milli Patel','A brand study for Milli Patel’s Parampara. The name means tradition. The question behind these photographs is how something passed down can feel personal today.',true);
 
 create table slots(starts timestamptz primary key, available boolean not null default true);

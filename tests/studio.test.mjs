@@ -46,7 +46,8 @@ insert into auth.users values(auth.uid());
 insert into galleries(owner_id,slug,access_code) values(auth.uid(),'legacy','TeSt1234');
 insert into photos(gallery_id,storage_path,thumb_path) select id,'original','thumb' from galleries;
 insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
-      file("studio"),
+      file("studio") +
+      file("letters"),
   );
   assert(
     await scalar(
@@ -70,7 +71,12 @@ insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
     await scalar("select public from storage.buckets where id='photos'"),
     false,
   );
+  await db.exec(
+    "insert into gallery_feedback(gallery_id,feedback) select id,'private' from galleries",
+  );
+  await assert.rejects(db.exec("update gallery_feedback set published=true"));
   await db.exec("set role anon");
+  await assert.rejects(db.query("select * from gallery_feedback"));
   assert.equal(await scalar("select count(*) from galleries"), 0);
   assert.equal(await scalar("select count(*) from storage.objects"), 0);
   await assert.rejects(
@@ -81,6 +87,8 @@ insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
   await db.exec(
     `set test.claims='{"app_metadata":{"hueman_role":"photographer"}}'`,
   );
+  assert.equal(await scalar("select count(*) from gallery_feedback"), 1);
+  await assert.rejects(db.exec("update gallery_feedback set consent=true"));
   assert.equal(await scalar("select count(*) from photos"), 1);
   assert.equal(await scalar("select count(*) from storage.objects"), 1);
   await db.exec(
@@ -124,6 +132,8 @@ test("API withholds originals from view-only galleries and rejects unauthorized 
         paths.map((path) => ({ path, signedURL: "/signed/" + path })),
       );
     }
+    if (u.pathname.endsWith("/gallery_feedback"))
+      return new Response(null, { status: 201 });
     if (u.pathname.endsWith("/audit_events"))
       return new Response(null, { status: 201 });
     throw Error("Unexpected request");
@@ -151,7 +161,16 @@ test("API withholds originals from view-only galleries and rejects unauthorized 
   };
   assert.deepEqual(await call({ code: "bad" }), [200, { locked: true }]);
   assert.deepEqual(signed, []);
+  const reply = {
+    action: "feedback",
+    feedback: "private",
+    testimonial: "quote",
+    consent: true,
+  };
+  assert.deepEqual(await call(reply), [200, { locked: true }]);
   unlock = true;
+  assert.equal((await call({ ...reply, consent: false }))[0], 400);
+  assert.equal((await call(reply))[0], 200);
   const [status, data] = await call({});
   assert.equal(status, 200);
   assert.deepEqual(signed, ["thumb"]);

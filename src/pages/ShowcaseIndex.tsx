@@ -1,8 +1,4 @@
-import {
-  originalOrigin,
-  originalShowcase,
-  graduation,
-} from "../lib/galleryLinks";
+import { graduation } from "../lib/galleryLinks";
 import { ContactLinks, Email, Reels } from "../Brand";
 import { brand, people } from "../lib/identity";
 import { Masthead, Opening, NameStory } from "./Identity";
@@ -20,6 +16,9 @@ export type Page = {
   published: boolean;
 };
 type Site = {
+  readOnly?: boolean;
+  frames?: { path: string; slug: string }[];
+  quotes?: { testimonial: string }[];
   pages: Page[];
   galleries: Gallery[];
   urls: Record<string, string>;
@@ -215,7 +214,7 @@ export default function ShowcaseIndex() {
           {error ? (
             <>
               <h1>Our journal is temporarily unavailable.</h1>
-              <a href={originalShowcase}>View Himanee’s graduation ↗</a>
+
               <Link to="/client">Client portal</Link>
               <Link to="/studio">Photographer Studio</Link>
             </>
@@ -235,9 +234,6 @@ export default function ShowcaseIndex() {
         ? { ...p, showcase: graduation }
         : p,
     );
-  const legacy =
-    location.origin !== originalOrigin &&
-    pages.some((p) => p.slug === "himanee" && !p.showcase);
   const home = pathname === "/";
   const portfolio = pathname === "/showcase";
   const about = pages.find((p) => p.slug === "about");
@@ -250,12 +246,26 @@ export default function ShowcaseIndex() {
   );
   const gallery = (p: Page) =>
     galleries.find((g) => g.public_slug === p.showcase);
-  const cover = (p: Page) => urls[gallery(p)?.cover_path || ""];
+  const selected = site.frames || [];
+  const cover = (p: Page) =>
+    urls[
+      gallery(p)?.cover_path ||
+        selected.find((f) => f.slug === p.showcase)?.path ||
+        ""
+    ];
+  const collection = selected
+    .map((f) => ({
+      image: urls[f.path],
+      url: "/p/" + f.slug,
+      title: galleries.find((g) => g.public_slug === f.slug)?.title,
+    }))
+    .filter((f) => f.image && f.title);
   const frames = [
     ...new Set(
       [
         page && cover(page),
         ...stories.map(cover),
+        ...collection.map((f) => f.image),
         ...galleries.map((g) => urls[g.cover_path || ""]),
       ].filter((url): url is string => !!url),
     ),
@@ -269,7 +279,15 @@ export default function ShowcaseIndex() {
       <Masthead />
       <main key={pathname} className="flow">
         {pathname === "/book" ? (
-          <Booking slots={site.slots} />
+          site.readOnly ? (
+            <article className="paper">
+              <h1>Tell us your story</h1>
+              <p>Bookings in this preview are by email.</p>
+              <Email />
+            </article>
+          ) : (
+            <Booking slots={site.slots} />
+          )
         ) : (
           <>
             {portfolio ? (
@@ -279,30 +297,15 @@ export default function ShowcaseIndex() {
                 {home ? (
                   <Opening
                     images={frames}
+                    collection={collection}
                     title={page.title}
                     body={page.body}
                   />
-                ) : legacy && slug === "himanee" ? (
-                  <section className="archive">
-                    <small>Hunter College · June 2026</small>
-                    <h1>{page.title}</h1>
-                    <a href={originalShowcase} target="_blank" rel="noreferrer">
-                      Open the full public preview ↗
-                    </a>
-                    <PrintView>
-                      <iframe
-                        title="Himanee Graduation · public photographs"
-                        src={originalShowcase}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                      />
-                    </PrintView>
-                  </section>
                 ) : (
                   <section className={"frame " + (hero ? "exposed" : "")}>
                     {hero && <img src={hero} alt="" />}
                     <div>
-                      <small>Hueman &nbsp; / &nbsp; Hetu &amp; Urav</small>
+                      <small>Hueman &nbsp; / &nbsp; Hetu &amp; Uravi</small>
                       <h1 className="serif">{page.title}</h1>
                     </div>
                   </section>
@@ -366,6 +369,14 @@ export default function ShowcaseIndex() {
               </>
             )}
 
+            {home && !!site.quotes?.length && (
+              <section className="quotes">
+                <small>In their own words</small>
+                {site.quotes.map((q, i) => (
+                  <blockquote key={i}>“{q.testimonial}”</blockquote>
+                ))}
+              </section>
+            )}
             {(home || slug === "about") && about && (
               <>
                 <NameStory />
@@ -412,7 +423,7 @@ export default function ShowcaseIndex() {
         )}
       </main>
       <footer className="end">
-        <small>Hetu &amp; Urav</small>
+        <small>Hetu &amp; Uravi</small>
         <Link to="/book">Tell us your story ↗</Link>
         <div>
           <Link to="/showcase">Stories</Link>

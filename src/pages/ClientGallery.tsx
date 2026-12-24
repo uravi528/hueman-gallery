@@ -1,3 +1,5 @@
+import { Letter, Feedback } from "./Letter";
+import { archive, filename } from "../lib/originals";
 import { SecretField } from "./Access";
 import { Wordmark } from "../Brand";
 import { request } from "../lib/api";
@@ -18,6 +20,8 @@ export default function ClientGallery() {
   const [code, setCode] = useState("");
   const [codeErr, setCodeErr] = useState("");
 
+  const [downloading, waitZip] = useState(false);
+  const [transfer, display] = useState("");
   const [selectMode, setSelectMode] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [lbIndex, setLbIndex] = useState<number | null>(null);
@@ -172,7 +176,9 @@ export default function ClientGallery() {
   }
   function downloadOne(p: Photo, i: number) {
     if (!allow) return;
-    downloadFile(photoUrl(p.storage_path), `${g!.slug}-${i + 1}.jpg`);
+    if (!photoUrl(p.storage_path))
+      return display("Original unavailable. Reopen your gallery.");
+    downloadFile(photoUrl(p.storage_path), filename(p, i));
   }
   async function downloadMany() {
     if (!allow) return;
@@ -181,18 +187,27 @@ export default function ClientGallery() {
       selectMode && picked.size
         ? photos.filter((p) => picked.has(p.id))
         : photos;
-    for (let i = 0; i < list.length; i++) {
-      await downloadFile(
-        photoUrl(list[i].storage_path),
-        `${g!.slug}-${i + 1}.jpg`,
+    if (!list.length || downloading) return;
+    waitZip(true);
+    display("Preparing originals…");
+    try {
+      await archive(list, urls, (n) =>
+        display(n + " / " + list.length + " originals"),
       );
-      await new Promise((r) => setTimeout(r, 250));
+      display("Archive ready");
+    } catch (e) {
+      display(
+        e instanceof Error && e.name === "AbortError"
+          ? "Download cancelled"
+          : String(e),
+      );
+    } finally {
+      waitZip(false);
     }
   }
-
   return (
     <div
-      className={`app ${selectMode ? "select-mode" : ""} ${allow ? "" : "no-download"}`}
+      className={`app client-album ${selectMode ? "select-mode" : ""} ${allow ? "" : "no-download"}`}
       data-theme={theme === "dark" ? "dark" : "light"}
     >
       <header>
@@ -208,7 +223,7 @@ export default function ClientGallery() {
               <div className="brand serif">
                 <Wordmark />
               </div>
-              <div className="brand-sub">Hetu &amp; Urav</div>
+              <div className="brand-sub">Hetu &amp; Uravi</div>
             </div>
           )}
           <div className="top-actions">
@@ -249,35 +264,45 @@ export default function ClientGallery() {
           <b>{photos.length}</b> images
         </div>
         <div className="divider" />
-        <details className="paper client-plan" open>
-          <summary>
-            {g.progress} · Plan & favorites ({picked.size})
-          </summary>
-          <p>
-            {g.shoot_date} {g.location}
-          </p>
-          <p>{g.plan}</p>
-          <textarea
-            placeholder="Share ideas with your photographer"
-            maxLength={5000}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-          <button className="btn" onClick={() => setSelectMode(!selectMode)}>
-            {selectMode ? "Finish picking" : "Pick favorites"}
-          </button>
-          <button
-            className="btn solid"
-            onClick={() =>
-              request("save", { slug, code, notes, favorites: [...picked] })
-                .then(() => setMessage("Saved for this gallery"))
-                .catch((e) => setMessage(String(e)))
-            }
-          >
-            Save notes & favorites
-          </button>
-          <p role="status">{message}</p>
-        </details>
+        <div className="album-notes">
+          <Letter gallery={g} />
+          <Feedback slug={g.slug} code={code} />
+          <details className="paper client-plan">
+            <summary>
+              {g.progress} · Plan & favorites ({picked.size})
+            </summary>
+            <p>
+              {g.shoot_date} {g.location}
+            </p>
+            <p>{g.plan}</p>
+            <textarea
+              placeholder="Share ideas with your photographer"
+              maxLength={5000}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+            <button className="btn" onClick={() => setSelectMode(!selectMode)}>
+              {selectMode ? "Finish picking" : "Pick favorites"}
+            </button>
+            <button
+              className="btn solid"
+              onClick={() =>
+                request("save", { slug, code, notes, favorites: [...picked] })
+                  .then((response) =>
+                    setMessage(
+                      response.ok
+                        ? "Saved for this gallery"
+                        : "Your access changed. Reopen the gallery.",
+                    ),
+                  )
+                  .catch((e) => setMessage(String(e)))
+              }
+            >
+              Save notes & favorites
+            </button>
+            <p role="status">{message}</p>
+          </details>
+        </div>
       </section>
 
       <div className="actions">
@@ -337,13 +362,19 @@ export default function ClientGallery() {
                 </svg>
                 {selectMode ? "Done" : "Select photos"}
               </button>
-              <button className="btn solid" onClick={downloadMany}>
+              <button
+                className="btn solid"
+                disabled={downloading || !photos.length}
+                onClick={downloadMany}
+              >
                 <svg viewBox="0 0 24 24">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <path d="M7 10l5 5 5-5" />
                   <path d="M12 15V3" />
                 </svg>
-                {selectMode ? "Download selected" : "Download all"}
+                {selectMode
+                  ? "Download selected originals"
+                  : "Download all originals"}
               </button>
             </>
           ) : (
@@ -358,6 +389,9 @@ export default function ClientGallery() {
         </div>
       </div>
 
+      <p className="transfer" role="status">
+        {transfer}
+      </p>
       <main className={`gallery ${size}`}>
         {photos.map((p, i) => (
           <div
@@ -375,9 +409,9 @@ export default function ClientGallery() {
               </svg>
             </span>
             {allow && (
-              <span
+              <button
                 className="dl"
-                title="Download"
+                title="Download original"
                 onClick={(e) => {
                   e.stopPropagation();
                   downloadOne(p, i);
@@ -388,7 +422,7 @@ export default function ClientGallery() {
                   <path d="M7 10l5 5 5-5" />
                   <path d="M12 15V3" />
                 </svg>
-              </span>
+              </button>
             )}
           </div>
         ))}

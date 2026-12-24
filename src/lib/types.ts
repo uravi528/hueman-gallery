@@ -17,6 +17,7 @@ export interface Gallery {
   default_size: GridSize;
   access_code: string | null;
   code_hash: string | null;
+  thank_you?:string|null;
   progress: string;
   plan: string;
   favorites: string[];

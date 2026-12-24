@@ -1,6 +1,6 @@
 export const originalOrigin = "https://hueman-gallery.vercel.app";
 export const graduation = "himanee-graduation-nntigj";
-export const originalShowcase = originalOrigin + "/p/" + graduation;
+
 
 // Never forward a private link or access code to an arbitrary host.
 export function clientDestination(input: string) {

@@ -1,3 +1,5 @@
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
@@ -17,20 +19,19 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e));
   const start = "2099-05-01T15:00:00Z";
-  let inquiry, saved;
+  let inquiry, saved, feedback;
+  const image =
+    "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
   await page.route("**/*", (route) => {
     const req = route.request();
-    if (
-      req.url() ===
-      "https://hueman-gallery.vercel.app/p/himanee-graduation-nntigj"
-    )
-      return route.fulfill({
-        contentType: "text/html",
-        body: "<h1>Public preview</h1>",
-      });
     if (!req.url().startsWith("http://127.0.0.1:5187/")) return route.abort();
     if (!req.url().endsWith("/api/hueman")) return route.continue();
     const b = req.postDataJSON();
+    if (b.action === "feedback") feedback = b;
+    if (b.action === "preview")
+      return route.fulfill({
+        json: { photos: [{ thumb_path: "a" }], urls: { a: image } },
+      });
     if (b.action === "inquire") inquiry = b;
     if (b.action === "save") saved = b;
     const json =
@@ -51,9 +52,19 @@ try {
               { slug: "urav", title: "Urav", body: "Urav's story" },
               { slug: "himanee", title: "Graduation", body: "Himanee" },
             ],
-            galleries: [],
+            galleries: [
+              {
+                title: "Study",
+                public_slug: "himanee-graduation-nntigj",
+                cover_path: "a",
+              },
+            ],
+            frames: [
+              { slug: "himanee-graduation-nntigj", path: "a" },
+              { slug: "himanee-graduation-nntigj", path: "b" },
+            ],
             slots: [{ starts: start }],
-            urls: {},
+            urls: { a: image, b: image + "#2" },
           }
         : b.action === "portal"
           ? b.code === "correct"
@@ -91,7 +102,7 @@ try {
   assert.equal(await page.locator("main a[href$='/reels/']").count(), 1);
   assert.equal(
     await page.locator(".caption small").textContent(),
-    "Photography and film by Hetu & Urav",
+    "Documentary photography & interview films by Hetu and Uravi",
   );
   assert.equal(await page.locator(".bios a").count(), 2);
   assert.equal(await page.locator("#work a").count(), 1);
@@ -101,7 +112,7 @@ try {
   await page.getByRole("button", { name: "H", exact: true }).click();
   await page.getByText("H is for Hetu.").waitFor();
   await page.getByRole("button", { name: "U", exact: true }).click();
-  await page.getByText("U is for Urav.").waitFor();
+  await page.getByText("U is for Uravi.").waitFor();
   await page.locator(".signature").click();
   await page.locator("#work").waitFor();
   assert(
@@ -116,15 +127,15 @@ try {
     ),
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByText("Explore contact sheet").click();
+  assert.equal(await page.locator(".contact-sheet img").count(), 2);
+  await page.getByText("Return to film").click();
   await page.locator(".switch").click();
   await page.getByText("Graduation").click();
   await page.getByText("Himanee", { exact: true }).waitFor();
-  await page
-    .frameLocator(".archive iframe")
-    .getByText("Public preview")
-    .waitFor();
+  await page.locator(".print-view .sc-shot").first().waitFor();
   await page.getByRole("button", { name: "Silver" }).click();
-  assert.equal(await page.locator(".print-2 iframe").count(), 1);
+  assert.equal(await page.locator(".print-2 .sc-shot").count(), 1);
   await page.getByText("Inquire").click();
   await page.locator(".choices button").first().click();
   await page.locator(".choices").last().locator("button").click();
@@ -147,8 +158,22 @@ try {
   assert.equal(await page.locator(".shot").count(), 0);
   await page.fill("[type=password]", "correct");
   await page.getByText("Enter gallery").click();
-  await page.locator(".client-plan[open]").waitFor();
-  await page.fill("textarea", "At sunset");
+  await page.getByText("A letter from Hetu & Uravi").click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Download letter ↓").click();
+  assert.equal((await download).suggestedFilename(), "hueman-letter.png");
+  await page.getByText("Leave us a note").click();
+  await page.fill("[name=feedback]", "Just for you");
+  await page.fill("[name=testimonial]", "Thank you");
+  await page.getByText("Send note").click();
+  assert.equal(feedback, undefined);
+  await page.locator("[name=consent]").check();
+  await page.getByText("Send note").click();
+  await page.getByText("Thank you. Your note reached us.").waitFor();
+  assert.equal(feedback.feedback, "Just for you");
+  assert(feedback.consent);
+  await page.locator(".client-plan summary").click();
+  await page.fill(".client-plan textarea", "At sunset");
   await page.getByText("Pick favorites").click();
   await page.locator(".shot").first().click();
   await page.getByText("Save notes & favorites").click();
@@ -156,8 +181,26 @@ try {
   assert.deepEqual(saved.favorites, ["one"]);
   assert.equal(saved.notes, "At sunset");
   assert.equal(await page.locator(".dl").count(), 0);
+  await page.evaluate(() =>
+    Object.defineProperty(window, "showSaveFilePicker", { value: undefined }),
+  );
+  const zipped = page.waitForEvent("download");
+  await page.evaluate(async () => {
+    const { archive } = await import("/src/lib/originals.ts");
+    await archive(
+      [{ storage_path: "one.png" }, { storage_path: "two.jpeg" }],
+      {
+        "one.png": "data:application/octet-stream;base64,AQID",
+        "two.jpeg": "data:application/octet-stream;base64,BAUG",
+      },
+      () => {},
+    );
+  });
+  const files = unzipSync(readFileSync(await (await zipped).path()));
+  assert.deepEqual([...files["hueman-001.png"]], [1, 2, 3]);
+  assert.deepEqual([...files["hueman-002.jpeg"]], [4, 5, 6]);
   await page.goto("http://127.0.0.1:5187/studio");
-  await page.getByText("Manage original galleries").waitFor();
+  await page.getByLabel("Studio email").waitFor();
   await page.getByRole("button", { name: "Email link", exact: true }).click();
   await page.getByRole("button", { name: "Send sign-in link" }).waitFor();
   await page.getByRole("button", { name: "Password", exact: true }).click();
@@ -214,6 +257,26 @@ try {
   await page.locator(".secret-field input").fill("local-only-test");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByText("Your galleries").waitFor();
+  await page.route(
+    "https://local-test.invalid/rest/v1/gallery_feedback**",
+    (r) =>
+      r.fulfill({
+        json: [
+          {
+            id: "f",
+            feedback: "secret note",
+            testimonial: "approved quote",
+            consent: true,
+            published: false,
+            galleries: { title: "Portraits" },
+          },
+        ],
+      }),
+  );
+  await page.getByRole("button", { name: "Feedback", exact: true }).click();
+  await page.getByText("secret note").waitFor();
+  await page.getByText("Publish testimonial").waitFor();
+  await page.getByRole("button", { name: "Galleries", exact: true }).click();
   await page.getByText("Portraits").waitFor();
   await page
     .getByRole("button", { name: "+ New gallery", exact: true })

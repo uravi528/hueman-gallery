@@ -1,6 +1,6 @@
 import { SecretField } from "./Access";
 import { Link } from "react-router-dom";
-import { originalOrigin } from "../lib/galleryLinks";
+
 import { Wordmark } from "../Brand";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -50,7 +50,7 @@ export default function Login() {
       </Link>
       <section className="entry-panel">
         <div className="entry-title">
-          <small>Hetu &amp; Urav</small>
+          <small>Hetu &amp; Uravi</small>
           <h1>Photographer Studio</h1>
         </div>
         <form
@@ -121,11 +121,6 @@ export default function Login() {
           )}
           <p role="status">{msg}</p>
           <div className="entry-links">
-            {location.origin !== originalOrigin && (
-              <a href={originalOrigin + "/"} target="_blank" rel="noreferrer">
-                Manage original galleries ↗
-              </a>
-            )}
             <Link to="/client">Client portal →</Link>
           </div>
         </form>

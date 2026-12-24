@@ -97,7 +97,7 @@ export default function Showcase() {
         <p>
           This is just a glimpse. The full story lives in the private gallery.
         </p>
-        <p className="sc-foot-sub">Photography and film by Hetu & Urav</p>
+        <p className="sc-foot-sub">Photography and film by Hetu & Uravi</p>
         <Link className="sc-foot-link" to="/showcase">
           See more of our work →
         </Link>

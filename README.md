@@ -1,4 +1,4 @@
-# Hueman · Hetu & Urav
+# Hueman · Hetu & Uravi
 
 React, TypeScript, Supabase and Vercel. The public site uses `/`, `/stories/himanee`, `/stories/parampara`, `/book` and `/showcase`. Studio lives at `/studio`. Existing `/g/:slug` and `/p/:publicSlug` routes stay in place.
 
@@ -6,7 +6,7 @@ React, TypeScript, Supabase and Vercel. The public site uses `/`, `/stories/hima
 
 1. Use Node 22.12+ or 24 and run `npm ci`. Copy `.env.example` to `.env.local`. Set **VITE_SUPABASE_URL** and **VITE_SUPABASE_ANON_KEY** to the staging project's URL and anon key. Set **SUPABASE_SERVICE_ROLE_KEY** to that project's server-only service role key. Never give it a VITE prefix or commit it. Configure the same three values in Vercel Preview. Keep untrusted branches away from any environment with privileged secrets.
 2. Start with an isolated Supabase project. For a **new empty project only**, run `supabase/schema.sql` first. For an existing project take a database backup and separate Storage snapshot, record gallery and photo counts, bucket settings and policies, and rehearse on a copy. **Never rerun schema.sql on an existing installation**. It creates public read policies.
-3. In SQL Editor run `supabase/migration-all.sql`, then run `supabase/studio.sql` once as a single transaction. Stop on any error and roll back. Check for extra permissive storage policies on customized projects. Verify legacy thumbnails use gallery-id/thumb-… and originals use gallery-id/… before upgrading. New writes enforce these paths. The migration hashes existing codes in place, keeps slugs and file locations, and makes photos private. Previous raw public Storage URLs will stop working. Brand assets stay public.
+3. In SQL Editor run `supabase/migration-all.sql`, then run `supabase/studio.sql` once as a single transaction. Next run `supabase/letters.sql` once. If studio.sql was already applied, only run letters.sql. Stop on any error and roll back. Check for extra permissive storage policies on customized projects. Verify legacy thumbnails use gallery-id/thumb-… and originals use gallery-id/… before upgrading. New writes enforce these paths. The migration hashes existing codes in place, keeps slugs and file locations, and makes photos private. Previous raw public Storage URLs will stop working. Brand assets stay public.
 4. Disable public sign-ups in Auth, invite staff, set Site URL and allow the exact preview and production `/studio` redirect URLs. Configure Auth rate limits and strong password requirements. Assign each verified photographer by UUID in SQL Editor, then sign out and back in.
 
 ```sql
@@ -22,7 +22,7 @@ where id = 'REPLACE_WITH_VERIFIED_STAFF_UUID'::uuid;
 ## Studio workflow
 
 - Each photographer manages their own galleries. Website content, uploaded films, inquiries, slots and audit history are shared across photographer accounts. No client account is required. Anyone with a gallery link and its optional code shares its notes and favorites. Legacy links and codes may have been exposed under old public policies. Set new strong codes for sensitive galleries. Signed links last 30 minutes. Disabling downloads stops new original URLs, but cannot revoke issued links or prevent copying previews.
-- In Galleries, choose a cover and star only approved previews, then enable public sharing. A public cover is visible even when unstarred. In Website select the public slug for each story and homepage. Confirm the supplied editorial draft copy and attach approved media before launch. Upload MP4/WebM directly within the Supabase bucket's configured size and MIME limits or enter an HTTPS film link. Replaced files remain in storage.
+- In Galleries, choose a cover and star only approved previews, then enable public sharing. A public cover is visible even when unstarred. In Stories & films select the public slug for each story and homepage. Confirm the supplied editorial draft copy and attach approved media before launch. Upload MP4/WebM directly within the Supabase bucket's configured size and MIME limits or enter an HTTPS film link. Replaced files remain in storage.
 - In Availability add local times. Inquiries use each visitor's local timezone. Multiple pending requests are possible. Confirmation locks a time. Close or decline a confirmed request before manually reopening the slot. Contact clients manually from their submitted details. No automated mail or payment processing is configured.
 - The API uses Vercel's trusted forwarded IP for fixed ten-minute rate windows. Keep this endpoint behind Vercel. Audit events track database edits and access decisions, without recording codes or signed URLs. Configure operational retention as appropriate.
 
@@ -32,15 +32,19 @@ Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser` and `npm
 
 ## Writing your introduction
 
-In Studio → Website, open **Who we are** to edit the shared introduction. **Hetu’s bio** and **Urav’s bio** are independent drafts. Write each in your own voice, check Published when ready, and save. Use the public gallery selector to pair a portrait with each profile. The slugs hetu and urav are reserved for these profiles. Existing installations get these controls without rerunning SQL. The old default introductions are replaced on display and become permanent when saved. Custom text is preserved.
+In Studio → Website, open **Who we are** to edit the shared introduction. **Hetu’s bio** and **Uravi’s bio** are independent drafts. Write each in your own voice, check Published when ready, and save. Use the public gallery selector to pair a portrait with each profile. The slugs hetu and urav are reserved for these profiles. Existing installations get these controls without rerunning SQL. The old default introductions are replaced on display and become permanent when saved. Custom text is preserved.
 
 The homepage opens with the home cover followed by story covers and other published covers, up to six distinct photos. Swipe or use the arrows to browse. Without covers it shows an amber light effect. Only publish galleries with permission to feature their covers.
 
-## Original Hueman galleries
+## One Hueman gallery
 
-During staging, use **Photographer Studio → Manage original galleries** to edit on the original host with the existing photographer account. The new Studio lists galleries in its configured Supabase project for the signed-in owner. It does not copy private photos, codes or accounts across databases. **Client portal** accepts private links from the current site or hueman-gallery.vercel.app and opens them on their original host. Use the full private link. A code alone cannot identify the gallery. Access codes are entered only on the gallery page.
+The site renders public selections directly. On Vercel Preview without a server key, the existing publishable configuration can read Himanee’s approved public thumbnails from the pre-upgrade project. This restricted preview offers email contact only. A separate staging database does not contain the live photographs. Use a staging gallery and star approved photos to see that project’s contact sheet. After the approved in-place upgrade, keep the original hostname and Auth identities so links and ownership stay intact. No re-upload is needed. The Client portal accepts full private links from the current site or hueman-gallery.vercel.app and opens each on its issuing host.
 
-Himanee’s story uses the existing public preview on the original host until a matching published gallery exists locally. Setting another public slug in Website overrides this connection. Unpublish the story to remove it from the journal. The optional print tones affect display only. After the approved in-place production migration, keep the original hostname and photographer Auth identities so existing links and ownership continue to work.
+## Letters, feedback and downloads
+
+After applying letters.sql on staging, use Galleries → Edit → Client portal to personalize the letter. Save a blank letter to hide it. The downloadable PNG uses a handwritten typeface. A gallery can receive multiple private responses. A separate anonymous quote needs client permission and Studio → Feedback → Publish testimonial. Only the gallery owner can review it. Unpublish from the same screen.
+
+Downloads keep original file bytes. Large ZIP archives stream to disk on browsers that support the file picker. Other browsers need smaller selections under 420 MiB. Use multiple batches below 4 GiB and finish before the signed URLs expire.
 
 ## Deliver a gallery
 

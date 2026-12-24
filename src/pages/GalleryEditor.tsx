@@ -1,3 +1,4 @@
+import { draft } from "./Letter";
 import { CodeControl } from "./Access";
 import { Wordmark } from "../Brand";
 import { useEffect, useRef, useState } from "react";
@@ -45,6 +46,10 @@ export default function GalleryEditor() {
       return;
     }
     setG(gal as Gallery);
+    if (location.hash)
+      requestAnimationFrame(() =>
+        document.getElementById(location.hash.slice(1))?.scrollIntoView(),
+      );
     const { data: ph } = await supabase
       .from("photos")
       .select("*")
@@ -400,6 +405,31 @@ export default function GalleryEditor() {
                 Client portal
               </h2>
               <div className="paper">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void patch({
+                      thank_you: String(
+                        new FormData(e.currentTarget).get("letter"),
+                      ).trim(),
+                    });
+                  }}
+                >
+                  <label>
+                    Personal thank-you letter
+                    <textarea
+                      className="hand"
+                      name="letter"
+                      defaultValue={draft(g)}
+                      maxLength={1600}
+                    />
+                  </label>
+                  <p>
+                    We add the client’s name and sign it Hetu &amp; Uravi. Save
+                    an empty letter to hide it.
+                  </p>
+                  <button className="btn solid">Save letter</button>
+                </form>
                 <label>
                   Progress
                   <input
@@ -418,7 +448,7 @@ export default function GalleryEditor() {
                 <p>
                   Favorites ·{" "}
                   {photos
-                    .filter((p) => g.favorites.includes(p.id))
+                    .filter((p) => g.favorites?.includes(p.id))
                     .map((p) => p.original_name || p.id)
                     .join(", ")}
                 </p>
