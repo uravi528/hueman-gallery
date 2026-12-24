@@ -9,6 +9,10 @@ export function Masthead() {
       <Link to="/" className="signature">
         <Wordmark />
       </Link>
+      <Link className="desk-studio" to="/studio">
+        Studio
+      </Link>
+      <Link to="/client">Client portal</Link>
       <Link to="/book">Inquire</Link>
       <button aria-label="Open menu" onClick={() => menu.current?.showModal()}>
         <i />
@@ -25,6 +29,7 @@ export function Masthead() {
             ["/stories/about", "Who we are"],
             ["/stories/experience", "The Human Experience"],
             ["/book", "Contact"],
+            ["/client", "Client portal"],
             ["/studio", "Photographer Studio"],
           ].map(([url, title]) => (
             <Link key={url} onClick={() => menu.current?.close()} to={url}>

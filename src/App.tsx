@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
+import ClientEntrance from "./pages/ClientEntrance";
 import Login from "./pages/Login";
 import Studio from "./pages/Studio";
 import { useLocation } from "react-router-dom";
@@ -44,6 +45,7 @@ export default function App() {
         </button>
       )}
       <Routes>
+        <Route path="/client" element={<ClientEntrance />} />
         <Route path="/stories/:slug" element={<ShowcaseIndex />} />
         <Route path="/book" element={<ShowcaseIndex />} />
         <Route path="/" element={<ShowcaseIndex />} />

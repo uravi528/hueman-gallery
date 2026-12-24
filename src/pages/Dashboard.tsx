@@ -1,6 +1,7 @@
 import { Wordmark } from "../Brand";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { originalOrigin } from "../lib/galleryLinks";
+import { Link, useNavigate } from "react-router-dom";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "../lib/supabase";
 import { makeSlug } from "../lib/image";
@@ -9,6 +10,14 @@ import type { Gallery } from "../lib/types";
 export default function Dashboard({ session }: { session: Session }) {
   const [galleries, setGalleries] = useState<Gallery[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, filter] = useState("");
+  const [error, show] = useState("");
+  const visible = galleries.filter((g) =>
+    [g.title, g.location, g.client_name, g.shoot_date]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   const nav = useNavigate();
 
   useEffect(() => {
@@ -16,10 +25,11 @@ export default function Dashboard({ session }: { session: Session }) {
   }, []);
 
   async function load() {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("galleries")
       .select("*")
       .order("created_at", { ascending: false });
+    if (error) show(error.message);
     setGalleries((data as Gallery[]) ?? []);
     setLoading(false);
   }
@@ -90,17 +100,39 @@ export default function Dashboard({ session }: { session: Session }) {
           </button>
         </div>
 
+        <div className="studio-tools">
+          <input
+            type="search"
+            aria-label="Search galleries"
+            placeholder="Find a gallery, client or location"
+            value={search}
+            onChange={(e) => filter(e.target.value)}
+          />
+          {location.origin !== originalOrigin && (
+            <a
+              className="btn"
+              href={originalOrigin + "/"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Manage original galleries ↗
+            </a>
+          )}
+          <Link className="btn" to="/client">
+            Client portal ↗
+          </Link>
+        </div>
+        {error && <p role="alert">{error}</p>}
+        {search && !visible.length && <p>No matching galleries.</p>}
         {loading ? (
           <div className="empty">Loading…</div>
         ) : (
           <div className="grid-cards">
-            {galleries.map((g) => (
-              <div
-                key={g.id}
-                className="gcard"
-                onClick={() => nav(`/manage/${g.id}`)}
-              >
-                <h3 className="serif">{g.title}</h3>
+            {visible.map((g) => (
+              <div key={g.id} className="gcard">
+                <h3 className="serif">
+                  <Link to={"/manage/" + g.id}>{g.title}</Link>
+                </h3>
                 <div className="gmeta">
                   {g.client_name && (
                     <>
@@ -120,14 +152,36 @@ export default function Dashboard({ session }: { session: Session }) {
                   {g.code_hash && <span className="tag">Code-locked</span>}
                   <span className="tag">{g.default_theme}</span>
                 </div>
+                <div className="quick">
+                  <Link to={"/manage/" + g.id}>Edit</Link>
+                  <Link to={"/g/" + g.slug} target="_blank" rel="noreferrer">
+                    Client view ↗
+                  </Link>
+                  <button
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          location.origin + "/g/" + g.slug,
+                        );
+                        alert("Private link copied");
+                      } catch {
+                        alert(
+                          "Copy the private link from Edit → Sharing & access",
+                        );
+                      }
+                    }}
+                  >
+                    Copy link
+                  </button>
+                </div>
               </div>
             ))}
-            <div className="gcard add" onClick={createGallery}>
+            <button className="gcard add" onClick={createGallery}>
               <svg viewBox="0 0 24 24">
                 <path d="M12 5v14M5 12h14" />
               </svg>
               New gallery
-            </div>
+            </button>
           </div>
         )}
       </div>

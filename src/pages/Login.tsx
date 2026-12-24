@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import { originalOrigin } from "../lib/galleryLinks";
 import { Wordmark } from "../Brand";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
@@ -49,7 +51,7 @@ export default function Login() {
 
           {mode === "password" ? (
             <>
-              <p>Photographer sign-in.</p>
+              <p>Photographer Studio</p>
               <input
                 type="email"
                 placeholder="you@email.com"
@@ -109,6 +111,15 @@ export default function Login() {
             </>
           )}
 
+          <div className="entry-links">
+            {location.origin !== originalOrigin && (
+              <a href={originalOrigin + "/"} target="_blank" rel="noreferrer">
+                Manage original galleries ↗
+              </a>
+            )}
+            <Link to="/client">Looking for your client gallery?</Link>
+            <Link to="/">Back to Hueman</Link>
+          </div>
           {msg && <div className="auth-msg">{msg}</div>}
         </div>
       </div>

@@ -20,6 +20,14 @@ try {
   let inquiry, saved;
   await page.route("**/*", (route) => {
     const req = route.request();
+    if (
+      req.url() ===
+      "https://hueman-gallery.vercel.app/p/himanee-graduation-nntigj"
+    )
+      return route.fulfill({
+        contentType: "text/html",
+        body: "<h1>Public preview</h1>",
+      });
     if (!req.url().startsWith("http://127.0.0.1:5187/")) return route.abort();
     if (!req.url().endsWith("/api/hueman")) return route.continue();
     const b = req.postDataJSON();
@@ -111,6 +119,12 @@ try {
   await page.locator(".switch").click();
   await page.getByText("Graduation").click();
   await page.getByText("Himanee", { exact: true }).waitFor();
+  await page
+    .frameLocator(".archive iframe")
+    .getByText("Public preview")
+    .waitFor();
+  await page.getByRole("button", { name: "Silver" }).click();
+  assert.equal(await page.locator(".print-2 iframe").count(), 1);
   await page.getByText("Inquire").click();
   await page.locator(".choices button").first().click();
   await page.locator(".choices").last().locator("button").click();
@@ -120,10 +134,16 @@ try {
   await page.getByText("Request booking").click();
   await page.getByText(/Request received/).waitFor();
   assert.equal(Date.parse(inquiry.starts), Date.parse(start));
-  await page.goto("http://127.0.0.1:5187/g/test");
+  await page.locator(".mast > a[href='/client']").click();
+  const link = page.getByLabel("Private gallery link");
+  await link.fill("https://example.org/g/test");
+  await page.getByText("Open my gallery").click();
+  await page.getByRole("alert").waitFor();
+  await link.fill("http://127.0.0.1:5187/g/test");
+  await page.getByText("Open my gallery").click();
   await page.fill("[type=password]", "correct");
   await page.getByText("Enter gallery").click();
-  await page.locator("summary").click();
+  await page.locator(".client-plan[open]").waitFor();
   await page.fill("textarea", "At sunset");
   await page.getByText("Pick favorites").click();
   await page.locator(".shot").first().click();
@@ -132,6 +152,45 @@ try {
   assert.deepEqual(saved.favorites, ["one"]);
   assert.equal(saved.notes, "At sunset");
   assert.equal(await page.locator(".dl").count(), 0);
+  await page.goto("http://127.0.0.1:5187/studio");
+  await page.getByText("Manage original galleries").waitFor();
+  await page.route("https://local-test.invalid/rest/v1/galleries**", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "gallery1",
+          title: "Portraits",
+          client_name: "Sample",
+          slug: "test",
+        },
+      ],
+    }),
+  );
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "sb-local-test-auth-token",
+      JSON.stringify({
+        access_token: "fixture",
+        refresh_token: "fixture",
+        expires_at: Date.now() / 1000 + 3600,
+        user: { id: "test", app_metadata: { hueman_role: "photographer" } },
+      }),
+    ),
+  );
+  await page.goto("http://127.0.0.1:5187/studio");
+  await page.getByText("Your galleries").waitFor();
+  await page.getByText("Portraits").waitFor();
+  await page.getByRole("searchbox").fill("absent");
+  await page.getByText("No matching galleries.").waitFor();
+  await page.getByRole("searchbox").fill("sample");
+  assert.equal(
+    await page.getByText("Edit", { exact: true }).getAttribute("href"),
+    "/manage/gallery1",
+  );
+  assert.equal(
+    await page.getByText("Client view ↗").getAttribute("href"),
+    "/g/test",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Mobile navigation, inquiry, access gate, favorites, notes and view-only controls passed",

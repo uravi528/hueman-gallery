@@ -1,3 +1,8 @@
+import {
+  originalOrigin,
+  originalShowcase,
+  graduation,
+} from "../lib/galleryLinks";
 import { ContactLinks, Email, Reels } from "../Brand";
 import { brand, people } from "../lib/identity";
 import { Masthead, Opening, NameStory } from "./Identity";
@@ -170,6 +175,25 @@ function StoryPhotos({ slug }: { slug: string }) {
     </div>
   );
 }
+function PrintView({ children }: { children: React.ReactNode }) {
+  const [look, setLook] = useState(0);
+  return (
+    <div className={"print-view print-" + look}>
+      <div role="group" aria-label="View photographs in a different tone">
+        {["Original", "Sun faded", "Silver"].map((label, index) => (
+          <button
+            key={label}
+            aria-pressed={look === index}
+            onClick={() => setLook(index)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}
 export default function ShowcaseIndex() {
   const { slug = "home" } = useParams();
   const { pathname } = useLocation();
@@ -183,9 +207,37 @@ export default function ShowcaseIndex() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
-  if (!site) return <main className="boot">{error || "Loading…"}</main>;
+  if (!site)
+    return (
+      <div className="app journal">
+        <Masthead />
+        <main className="paper">
+          {error ? (
+            <>
+              <h1>Our journal is temporarily unavailable.</h1>
+              <a href={originalShowcase}>View Himanee’s graduation ↗</a>
+              <Link to="/client">Client portal</Link>
+              <Link to="/studio">Photographer Studio</Link>
+            </>
+          ) : (
+            "Loading…"
+          )}
+        </main>
+      </div>
+    );
   const { galleries, urls } = site;
-  const pages = site.pages.map(brand);
+  const pages = site.pages
+    .map(brand)
+    .map((p) =>
+      p.slug === "himanee" &&
+      !p.showcase &&
+      galleries.some((g) => g.public_slug === graduation)
+        ? { ...p, showcase: graduation }
+        : p,
+    );
+  const legacy =
+    location.origin !== originalOrigin &&
+    pages.some((p) => p.slug === "himanee" && !p.showcase);
   const home = pathname === "/";
   const portfolio = pathname === "/showcase";
   const about = pages.find((p) => p.slug === "about");
@@ -230,6 +282,22 @@ export default function ShowcaseIndex() {
                     title={page.title}
                     body={page.body}
                   />
+                ) : legacy && slug === "himanee" ? (
+                  <section className="archive">
+                    <small>Hunter College · June 2026</small>
+                    <h1>{page.title}</h1>
+                    <a href={originalShowcase} target="_blank" rel="noreferrer">
+                      Open the full public preview ↗
+                    </a>
+                    <PrintView>
+                      <iframe
+                        title="Himanee Graduation · public photographs"
+                        src={originalShowcase}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                      />
+                    </PrintView>
+                  </section>
                 ) : (
                   <section className={"frame " + (hero ? "exposed" : "")}>
                     {hero && <img src={hero} alt="" />}
@@ -256,7 +324,9 @@ export default function ShowcaseIndex() {
                   )}
                 </article>
                 {slug !== "home" && gallery(page) && (
-                  <StoryPhotos key={page.showcase} slug={page.showcase} />
+                  <PrintView>
+                    <StoryPhotos key={page.showcase} slug={page.showcase} />
+                  </PrintView>
                 )}
               </>
             ) : (
@@ -347,7 +417,8 @@ export default function ShowcaseIndex() {
         <div>
           <Link to="/showcase">Stories</Link>
           <Link to="/stories/about">About us</Link>
-          <Link to="/studio">Studio</Link>
+          <Link to="/client">Client portal</Link>
+          <Link to="/studio">Photographer Studio</Link>
           <button
             onClick={() =>
               window.scrollTo({

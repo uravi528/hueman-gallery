@@ -35,3 +35,9 @@ Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser` and `npm
 In Studio → Website, open **Who we are** to edit the shared introduction. **Hetu’s bio** and **Urav’s bio** are independent drafts. Write each in your own voice, check Published when ready, and save. Use the public gallery selector to pair a portrait with each profile. The slugs hetu and urav are reserved for these profiles. Existing installations get these controls without rerunning SQL. The old default introductions are replaced on display and become permanent when saved. Custom text is preserved.
 
 The homepage opens with the home cover followed by story covers and other published covers, up to six distinct photos. Swipe or use the arrows to browse. Without covers it shows an amber light effect. Only publish galleries with permission to feature their covers.
+
+## Original Hueman galleries
+
+During staging, use **Photographer Studio → Manage original galleries** to edit on the original host with the existing photographer account. The new Studio lists galleries in its configured Supabase project for the signed-in owner. It does not copy private photos, codes or accounts across databases. **Client portal** accepts private links from the current site or hueman-gallery.vercel.app and opens them on their original host. A bare gallery ID from the end of the link uses the current host. Access codes are entered only on the gallery page.
+
+Himanee’s story uses the existing public preview on the original host until a matching published gallery exists locally. Setting another public slug in Website overrides this connection. Unpublish the story to remove it from the journal. The optional print tones affect display only. After the approved in-place production migration, keep the original hostname and photographer Auth identities so existing links and ownership continue to work.

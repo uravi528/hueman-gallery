@@ -421,3 +421,41 @@ body:has(.mast dialog[open]){overflow:hidden}
 [data-theme=dark] .wordmark .dot,.sc-brand .wordmark .dot {color:#ed7560}
 .end .contact-links,.contact-links {display:flex;justify-content:center;flex-wrap:wrap;gap:1rem 2rem;margin:2rem auto 0;padding:1.5rem 0 0;border-top:1px solid var(--line);font-size:.86rem;overflow-wrap:anywhere}
 .mast dialog div {gap:min(3vh,1.5rem)}
+
+/* Archive and private entrances */
+.entry{text-align:center;padding:4vh 5vw 6rem}
+.entry a,.gcard a{text-decoration:none}
+.entry-panel{max-width:600px;margin:3vh auto}
+.entry-title,.opening:not(:has(img)){background:radial-gradient(ellipse at 68% 50%,#fcce8a,#ad5633 40%,#472a27 68%,#271c22);color:#fff9ec}
+.entry-title{position:relative;text-align:left;padding:6rem 8% 5rem;border-radius:24px;isolation:isolate;overflow:hidden}
+.entry-title:before{content:"";position:absolute;inset:-15%;background:repeating-linear-gradient(104deg,#260e1477 0 12%,transparent 14% 23%);filter:blur(9px);z-index:-1;transform:rotate(13deg)}
+.entry-title h1,.archive h1{font:400 clamp(44px,6.5vw,90px)/1 "Cormorant Garamond",serif;letter-spacing:-.04em;margin:.2em 0}
+.entry-title small,.archive small{letter-spacing:.2em;text-transform:uppercase}
+.entry-panel .paper{position:relative;margin:-3rem 5% 0;background:var(--surface);padding:1.5rem 6%;border-radius:18px;box-shadow:var(--shadow);font-size:.93rem}
+.entry-panel .btn{margin:0;width:100%;justify-content:center}
+.entry-panel p,.entry-links{font-size:.88rem;color:var(--text)}
+.entry-links{display:grid;gap:1rem;margin-top:2rem}
+.entry-panel p a,.entry-links a,.quick a,.quick button{text-decoration:underline;text-underline-offset:4px}
+.client-plan{background:var(--surface);border:1px solid var(--line);border-radius:14px;text-align:left}
+.client-plan summary{padding:0;color:var(--accent);font-weight:600}
+.studio-tools,.quick{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.studio-tools{margin:1rem 0 2rem}
+.studio-tools input{flex:1 1 240px;min-width:0;border:1px solid var(--line);border-radius:24px;background:var(--surface);color:var(--text);padding:14px 18px}
+.quick{border-top:1px solid var(--line);padding-top:1rem;margin-top:1.25rem;font-size:13px}
+.quick button{margin-left:auto;font:inherit}
+.gcard:not(.add){cursor:auto;overflow-wrap:anywhere}
+.archive{text-align:center;padding:4vw}
+.archive iframe{display:block;width:100%;height:80svh;border:0;margin:2rem 0 0;background:var(--surface-2)}
+.archive a{display:inline-block;border-bottom:1px solid;padding:.5rem 0}
+.opening:after,.entry-title:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(18deg,#170f0ef0,transparent 74%),url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' opacity='.18' filter='url(%23grain)'/%3E%3C/svg%3E")}
+.opening:before{background:radial-gradient(ellipse 22% 52% at 73% 49%,#ffdfa5,transparent 90%),repeating-linear-gradient(115deg,#371d1ec9 2%,transparent 16% 22%,#441a17a8 34%);filter:blur(9px)}
+#work img{background:var(--bg-2);border:clamp(6px,1vw,14px) solid var(--surface);box-shadow:0 10px 24px #2e130d18}
+#work a:nth-child(even) img{filter:grayscale(1) sepia(.16);transform:rotate(1.7deg) scale(.94)}
+#work a:is(:focus-visible,:hover) img{filter:none;transform:rotate(0) scale(.99)}
+@media(max-width:650px){.desk-studio{display:none}.mast{gap:12px;font-size:11px;letter-spacing:0}.mast dialog div{gap:2vh;font-size:clamp(22px,4vh,36px)}.signature{font-size:26px}.archive{padding-top:3rem}.workspace .bar{flex-wrap:wrap;gap:.6rem}.workspace .btn{padding:10px;font-size:12px}.entry-panel .paper{margin-inline:3%}.client-plan{padding:1rem}.grid-cards{grid-template-columns:minmax(0,1fr)}}
+@media(hover:none){#work a:nth-child(even) img{filter:none}}
+.print-view [role=group]{display:flex;gap:1rem;justify-content:center;margin:2rem 0 1rem}
+.print-view button{border-bottom:1px solid transparent;font-size:13px;padding:.6rem .25rem}
+.print-view button[aria-pressed=true]{border-color:currentColor;color:var(--accent)}
+.print-1 :is(iframe,.sc-shot img){filter:sepia(.33) saturate(.88) contrast(.89) brightness(1.06)}
+.print-2 :is(iframe,.sc-shot img){filter:grayscale(1) contrast(1.08)}

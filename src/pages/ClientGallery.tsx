@@ -1,7 +1,7 @@
 import { Wordmark } from "../Brand";
 import { request } from "../lib/api";
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { brandUrl } from "../lib/supabase";
 import { downloadFile } from "../lib/image";
 import type { Gallery, Photo, Theme, GridSize } from "../lib/types";
@@ -110,6 +110,7 @@ export default function ClientGallery() {
           <h1 className="serif">
             <Wordmark />
           </h1>
+          <Link to="/client">Client portal</Link>
           <p>{codeErr || "Opening your gallery…"}</p>
           {codeErr && (
             <>
@@ -203,7 +204,11 @@ export default function ClientGallery() {
       </header>
 
       <section className="hero fade">
-        <div className="eyebrow">Private client gallery</div>
+        <div className="eyebrow">
+          {g.client_name
+            ? "Welcome, " + g.client_name
+            : "Private client gallery"}
+        </div>
         <h1 className="serif">{g.title}</h1>
         <div className="meta">
           {g.client_name && (
@@ -215,7 +220,7 @@ export default function ClientGallery() {
           <b>{photos.length}</b> images
         </div>
         <div className="divider" />
-        <details className="paper">
+        <details className="paper client-plan" open>
           <summary>
             {g.progress} · Plan & favorites ({picked.size})
           </summary>
