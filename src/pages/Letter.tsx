@@ -1,4 +1,3 @@
-import "@fontsource/caveat/latin-400.css";
 import { useState } from "react";
 import { request } from "../lib/api";
 import type { Gallery } from "../lib/types";
@@ -25,11 +24,11 @@ export function Letter({ gallery: g }: { gallery: Gallery }) {
   const [error, show] = useState("");
   async function download() {
     try {
-      await document.fonts.load("52px Caveat");
+      await document.fonts.load("48px Georgia");
       const canvas = document.createElement("canvas");
       canvas.width = 1440;
       const ctx = canvas.getContext("2d")!;
-      const font = "52px Caveat, cursive";
+      const font = "48px Georgia, serif";
       ctx.font = font;
       const lines: string[] = [];
       for (const para of [greeting, "", ...text.split("\n"), "", signature]) {
@@ -53,10 +52,14 @@ export function Letter({ gallery: g }: { gallery: Gallery }) {
       ctx.fillStyle = "#F5F1E8";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#30241E";
-      ctx.font = "bold 58px Georgia";
-      ctx.fillText("hueman", 130, 145);
-      ctx.fillStyle = "#B43B2E";
-      ctx.fillText(".", 130 + ctx.measureText("hueman").width, 145);
+      ctx.font = "900 58px DM Sans";
+      ctx.fillText("hu", 130, 145);
+      const x = 130 + ctx.measureText("hu").width;
+      ctx.fillStyle = "#758b46";
+      ctx.fillText("e", x, 145);
+      ctx.fillStyle = "#30241E";
+      ctx.fillText("man.", x + ctx.measureText("e").width, 145);
+
       ctx.font = font;
       lines.forEach((line, i) => {
         ctx.fillStyle = i === lines.length - 1 ? "#752D29" : "#30241E";

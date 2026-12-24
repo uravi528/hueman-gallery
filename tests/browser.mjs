@@ -255,6 +255,9 @@ try {
   );
   const row = {
     id: "gallery1",
+    private_draft: null,
+    quote_usd: null,
+    plan: "Published plan",
     title: "Portraits",
     client_name: "Sample",
     slug: "test",
@@ -337,9 +340,57 @@ try {
         ],
       }),
   );
+  await page.route("https://local-test.invalid/rest/v1/slots**", (r) =>
+    r.fulfill({ json: [{ starts: start, available: true }] }),
+  );
+  await page.route("https://local-test.invalid/rest/v1/inquiries**", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "one",
+          name: "Mira",
+          email: "demo@example.org",
+          message: "Date · 2099-05-12\nVision · Soft evening light",
+          status: "Pending",
+        },
+        {
+          id: "two",
+          name: "Leah",
+          email: "demo2@example.org",
+          message: "Time · Any weekend",
+          status: "Pending",
+        },
+        {
+          id: "three",
+          name: "Aria",
+          email: "demo3@example.org",
+          message: "Family portraits",
+          status: "Pending",
+          starts: start,
+        },
+      ],
+    }),
+  );
+  const menu = () =>
+    page.getByRole("button", { name: "Menu", exact: true }).click();
+  assert.equal(await page.getByText("Audit", { exact: true }).count(), 0);
+  await menu();
+  await page.getByRole("button", { name: "Calendar", exact: true }).click();
+  await page.getByText("Leah", { exact: true }).waitFor();
+  await page.getByLabel("Jump to date").fill("2099-05-12");
+  await page.locator(".request strong").filter({ hasText: "Mira" }).waitFor();
+  await page.locator(".days button").first().click();
+  await page.getByText("Aria", { exact: true }).waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await menu();
   await page.getByRole("button", { name: "Feedback", exact: true }).click();
   await page.getByText("secret note").waitFor();
   await page.getByText("Publish testimonial").waitFor();
+  await menu();
   await page.getByRole("button", { name: "Galleries", exact: true }).click();
   await page.getByText("Portraits").waitFor();
   await page
@@ -371,14 +422,24 @@ try {
       .count(),
     0,
   );
-  await page
-    .locator("input[type=file][multiple]")
-    .setInputFiles({
-      name: "third.jpg",
-      mimeType: "image/jpeg",
-      buffer: Buffer.from("abc"),
-    });
+  await page.locator("input[type=file][multiple]").setInputFiles({
+    name: "third.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from("abc"),
+  });
   await page.getByText(/Skipped 1 identical upload/).waitFor();
+  const section = (name) =>
+    page.getByRole("link", { name, exact: true }).click();
+  await section("Plan & letter");
+  await page.getByLabel("Client inquiry").selectOption("one");
+  await page.getByText("Add vision to draft").click();
+  await page.getByLabel(/Session price/).fill("350");
+  await page.getByText("Save privately").click();
+  await page.getByText("Private draft and quote saved.").waitFor();
+  assert.equal(row.private_draft, "Published plan\n\nSoft evening light");
+  assert.equal(row.quote_usd, 350);
+  assert.equal(row.plan, "Published plan");
+  await section("Details");
   await page.getByLabel("Gallery name").fill("Updated portraits");
   await page.getByLabel("Location", { exact: true }).fill("Hunter College");
   await page.getByLabel("Date", { exact: true }).fill("2026-06-01");
@@ -386,10 +447,12 @@ try {
   await page.getByRole("heading", { name: "Updated portraits" }).waitFor();
   assert.equal(row.location, "Hunter College");
   assert.equal(row.shoot_date, "2026-06-01");
+  await section("Client access");
   await page.locator(".code-control input").fill("example-only");
   await page.getByText("Set code", { exact: true }).click();
-  await page.getByText("Code required", { exact: true }).waitFor();
+  await page.getByText("Protected by a code", { exact: true }).waitFor();
   assert.equal(await page.locator(".code-control input").inputValue(), "");
+  await section("Public edit");
   await page.getByRole("switch", { name: "Show this publicly" }).click();
   await page.getByText("Public link", { exact: true }).waitFor();
   assert.equal(row.is_public, true);

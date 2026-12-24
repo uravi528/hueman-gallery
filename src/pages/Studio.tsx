@@ -1,3 +1,5 @@
+import { Calendar } from "./Calendar";
+import ImportGallery from "./ImportGallery";
 import { Wordmark } from "../Brand";
 import { editablePages, people } from "../lib/identity";
 import { useEffect, useState, useRef } from "react";
@@ -146,9 +148,9 @@ export default function Studio({ session }: { session: Session }) {
   const tabs = [
     "Galleries",
     "Website",
-    "Availability",
+    "Calendar",
     "Inquiries",
-    "Audit",
+    "Import galleries",
     "Feedback",
     "Clients",
     "Shoot planning",
@@ -158,6 +160,7 @@ export default function Studio({ session }: { session: Session }) {
     "Overview",
     "Settings",
   ];
+  const [menu, toggle] = useState(false);
   const [tab, choose] = useState(0);
   const [options, setOptions] = useState<
     { public_slug: string; title: string }[]
@@ -170,7 +173,7 @@ export default function Studio({ session }: { session: Session }) {
   async function load() {
     if (current.current !== tab) return;
     show("");
-    if (!tab || tab === 12) return;
+    if (!tab || [2, 4, 12].includes(tab)) return;
     if ([6, 7, 8, 9, 11].includes(tab)) {
       const { data, error } = await db
         .from("galleries")
@@ -192,14 +195,7 @@ export default function Studio({ session }: { session: Session }) {
       .from(
         tab === 10
           ? "pages"
-          : [
-              "",
-              "pages",
-              "slots",
-              "inquiries",
-              "audit_events",
-              "gallery_feedback",
-            ][tab],
+          : ["", "pages", "slots", "inquiries", "", "gallery_feedback"][tab],
       )
       .select(tab === 5 ? "*,galleries(title)" : "*")
       .order(
@@ -225,15 +221,24 @@ export default function Studio({ session }: { session: Session }) {
   }
   return (
     <div className="app workspace">
-      <aside>
+      <aside className={menu ? "expanded" : ""}>
+        <button
+          className="menu-trigger"
+          aria-expanded={menu}
+          onClick={() => toggle(!menu)}
+        >
+          {menu ? "Close" : "Menu"}
+        </button>
         <Link className="serif" to="/">
           <Wordmark />
         </Link>
-        {[11, 6, 0, 2, 3, 7, 8, 1, 10, 5, 9, 4, 12].map((i) => (
+        {[0, 4, 6, 2, 3, 7, 8, 5, 1, 10, 12].map((i) => (
           <button
             key={i}
             aria-pressed={tab === i}
             onClick={() => {
+              toggle(false);
+              if (tab === i) return;
               setRows([]);
               choose(i);
             }}
@@ -294,27 +299,8 @@ export default function Studio({ session }: { session: Session }) {
                   ))}
               </>
             )}
-            {tab === 2 && (
-              <form
-                className="paper"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const starts = new Date(
-                    String(new FormData(e.currentTarget).get("time")),
-                  );
-                  if (starts <= new Date()) return show("Choose a future time");
-                  db.from("slots")
-                    .insert({ starts: starts.toISOString() })
-                    .then(done);
-                }}
-              >
-                <label>
-                  Local time
-                  <input type="datetime-local" required name="time" />
-                </label>
-                <button className="btn">Add slot</button>
-              </form>
-            )}
+            {tab === 2 && <Calendar />}
+            {tab === 4 && <ImportGallery owner={session.user.id} />}
             {tab === 12 && (
               <section className="paper">
                 <h2>{session.user.email}</h2>
@@ -371,7 +357,7 @@ export default function Studio({ session }: { session: Session }) {
                     {tab === 7 && <p>{r.plan}</p>}
                     {tab === 8 ? (
                       <label>
-                        Progress
+                        Client-visible stage
                         <select
                           value={r.progress}
                           onChange={(e) =>
@@ -416,20 +402,6 @@ export default function Studio({ session }: { session: Session }) {
                   </>
                 ) : (
                   r.starts && new Date(r.starts).toLocaleString()
-                )}
-                {tab === 2 && (
-                  <button
-                    className="btn"
-                    onClick={() =>
-                      db
-                        .from("slots")
-                        .update({ available: !r.available })
-                        .eq("starts", r.starts)
-                        .then(done)
-                    }
-                  >
-                    {r.available ? "Block" : "Reopen"}
-                  </button>
                 )}
                 {tab === 3 && (
                   <>
@@ -488,12 +460,6 @@ export default function Studio({ session }: { session: Session }) {
                         </button>
                       </>
                     )}
-                  </>
-                )}
-                {tab === 4 && (
-                  <>
-                    {new Date(r.at).toLocaleString()} · {r.event} · {r.subject}{" "}
-                    · {r.actor || "API"}
                   </>
                 )}
               </article>

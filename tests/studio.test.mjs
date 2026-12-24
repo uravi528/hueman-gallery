@@ -47,7 +47,9 @@ insert into galleries(owner_id,slug,access_code) values(auth.uid(),'legacy','TeS
 insert into photos(gallery_id,storage_path,thumb_path) select id,'original','thumb' from galleries;
 insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
       file("studio") +
-      file("letters"),
+      file("letters") +
+      file("planning") +
+      file("planning"),
   );
   assert(
     await scalar(

@@ -80,7 +80,11 @@ export function CodeControl({
         void submit(value.trim());
       }}
     >
-      <strong>{locked ? "Code required" : "Link only"}</strong>
+      <strong>
+        {locked
+          ? "Protected by a code"
+          : "Anyone with the private link can enter"}
+      </strong>
       <p>
         Clients open their private link first. Save the code somewhere safe. You
         can replace it later, but you can’t view it again.
@@ -95,6 +99,33 @@ export function CodeControl({
         minimum={8}
         auto="new-password"
       />
+      <button
+        type="button"
+        disabled={busy}
+        className="btn"
+        onClick={() => {
+          set(crypto.randomUUID().replace(/-/g, "").slice(0, 16));
+          show("Copy this new code before saving.");
+        }}
+      >
+        Generate code
+      </button>
+      {value && (
+        <button
+          type="button"
+          className="btn"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(value.trim());
+              show("Code copied. Save to activate it.");
+            } catch {
+              show("Use Show and copy the code manually.");
+            }
+          }}
+        >
+          Copy code
+        </button>
+      )}
       <button disabled={busy} className="btn solid">
         {locked ? "Replace code" : "Set code"}
       </button>

@@ -1,3 +1,4 @@
+import { Planning } from "./Planning";
 import { Shortlist } from "./Shortlist";
 import { candidates, fingerprint } from "../lib/contactSheet";
 import { draft } from "./Letter";
@@ -10,6 +11,14 @@ import { processImage, makeSlug } from "../lib/image";
 import type { Gallery, Photo } from "../lib/types";
 
 export default function GalleryEditor() {
+  const readSection = () =>
+    Number(window.location.hash.match(/^#section-([0-5])$/)?.[1] ?? 5);
+  const [section, select] = useState(readSection);
+  useEffect(() => {
+    const sync = () => select(readSection());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   const { id } = useParams();
   const nav = useNavigate();
   const [g, setG] = useState<Gallery | null>(null);
@@ -67,10 +76,6 @@ export default function GalleryEditor() {
     }
     setPhotos(all);
     setG(gal as Gallery);
-    if (location.hash)
-      requestAnimationFrame(() =>
-        document.getElementById(location.hash.slice(1))?.scrollIntoView(),
-      );
     for (let i = 0; i < all.length; i += 100)
       await sign(all.slice(i, i + 100).map((p) => p.thumb_path));
   }
@@ -357,7 +362,7 @@ export default function GalleryEditor() {
   if (!g) return <div className="boot">Loading…</div>;
 
   return (
-    <div className="app">
+    <div className="app atelier">
       <header>
         <div className="bar">
           <div className="brand serif">
@@ -387,21 +392,30 @@ export default function GalleryEditor() {
         <nav className="edit-nav" aria-label="Gallery sections">
           {[
             "Details",
-            "Branding",
-            "Client portal",
-            "Sharing & access",
-            "Public sneak peek",
+            "Identity",
+            "Plan & letter",
+            "Client access",
+            "Public edit",
             "Photos",
           ].map((label, i) => (
-            <a key={label} href={"#section-" + i}>
+            <a
+              key={label}
+              aria-current={section === i ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                history.pushState(null, "", "#section-" + i);
+                select(i);
+              }}
+              href={"#section-" + i}
+            >
               {label}
             </a>
           ))}
         </nav>
-        <div className="editor-grid">
+        <div className="editor-grid" data-section={section}>
           {/* ---- left: settings ---- */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <div className="panel">
+          <div className="settings-stack" hidden={section === 5}>
+            <div className="panel" hidden={section !== 0}>
               <h2 id="section-0" className="serif">
                 Details
               </h2>
@@ -440,9 +454,9 @@ export default function GalleryEditor() {
               </form>
             </div>
 
-            <div className="panel">
+            <div className="panel" hidden={section !== 1}>
               <h2 id="section-1" className="serif">
-                Branding
+                Gallery identity
               </h2>
               <div className="field">
                 <label>Title logo (shown in header)</label>
@@ -503,64 +517,74 @@ export default function GalleryEditor() {
               </div>
             </div>
 
-            <div className="panel">
+            <div className="panel" hidden={section !== 2}>
               <h2 id="section-2" className="serif">
-                Client portal
+                Plan & letter
               </h2>
-              <div className="paper">
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void patch({
-                      thank_you: String(
-                        new FormData(e.currentTarget).get("letter"),
-                      ).trim(),
-                    });
-                  }}
-                >
-                  <label>
-                    Personal thank-you letter
-                    <textarea
-                      className="hand"
-                      name="letter"
-                      defaultValue={draft(g)}
-                      maxLength={1600}
-                    />
-                  </label>
+              <div className="paper plan-layout">
+                <Planning g={g} patch={patch} />
+                <div>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void patch({
+                        thank_you: String(
+                          new FormData(e.currentTarget).get("letter"),
+                        ).trim(),
+                      });
+                    }}
+                  >
+                    <label>
+                      Personal thank-you letter
+                      <textarea
+                        className="hand"
+                        name="letter"
+                        defaultValue={draft(g)}
+                        maxLength={1600}
+                      />
+                    </label>
+                    <p>
+                      We add the client’s name and sign it Hetu &amp; Uravi.
+                      Save an empty letter to hide it.
+                    </p>
+                    <button className="btn solid">Save letter</button>
+                  </form>
+                  <p>Client notes · {g.client_notes}</p>
                   <p>
-                    We add the client’s name and sign it Hetu &amp; Uravi. Save
-                    an empty letter to hide it.
+                    Favorites ·{" "}
+                    {photos
+                      .filter((p) => g.favorites?.includes(p.id))
+                      .map((p) => p.original_name || p.id)
+                      .join(", ")}
                   </p>
-                  <button className="btn solid">Save letter</button>
-                </form>
-                <label>
-                  Progress
-                  <input
-                    defaultValue={g.progress}
-                    onBlur={(e) => patch({ progress: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Shoot plan
-                  <textarea
-                    defaultValue={g.plan}
-                    onBlur={(e) => patch({ plan: e.target.value })}
-                  />
-                </label>
-                <p>Client notes · {g.client_notes}</p>
-                <p>
-                  Favorites ·{" "}
-                  {photos
-                    .filter((p) => g.favorites?.includes(p.id))
-                    .map((p) => p.original_name || p.id)
-                    .join(", ")}
-                </p>
+                </div>
               </div>
             </div>
-            <div className="panel">
+            <div className="panel" hidden={section !== 3}>
               <h2 id="section-3" className="serif">
-                Sharing & access
+                Client access
               </h2>
+              <p className="delivery">
+                {g.client_name || g.title} · {photos.length} photographs ·{" "}
+                {g.allow_downloads ? "Originals enabled" : "Viewing only"}
+              </p>{" "}
+              <CodeControl
+                locked={!!g.code_hash}
+                save={(access_code) => patch({ access_code })}
+              />
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label>Private client link (full gallery)</label>
+                <div className="share-box">
+                  <input value={privateLink()} readOnly />
+                  <button
+                    className="btn solid link-btn"
+                    onClick={() => copy(privateLink())}
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+              <h3>Delivery settings</h3>{" "}
               <div className="toggle-row" style={{ borderTop: "none" }}>
                 <div>
                   <div className="lbl">Allow downloads</div>
@@ -623,29 +647,49 @@ export default function GalleryEditor() {
                   <option value="large">Large</option>
                 </select>
               </div>
-              <CodeControl
-                locked={!!g.code_hash}
-                save={(access_code) => patch({ access_code })}
-              />
-              <div className="field" style={{ marginBottom: 0 }}>
-                <label>Private client link (full gallery)</label>
-                <div className="share-box">
-                  <input value={privateLink()} readOnly />
-                  <button
-                    className="btn solid link-btn"
-                    onClick={() => copy(privateLink())}
-                  >
-                    Copy
-                  </button>
-                </div>
-              </div>
             </div>
 
             {/* ---- public sneak peek ---- */}
-            <div className="panel">
+            <div className="panel" hidden={section !== 4}>
               <h2 id="section-4" className="serif">
-                Public sneak peek
+                Public edit
               </h2>
+              <p className="delivery">
+                {g.is_public ? "Published" : "Private draft"} · {previewCount}{" "}
+                starred photographs
+              </p>
+              <div className="proof-strip">
+                {photos
+                  .filter((p) => p.thumb_path === g.cover_path || p.is_preview)
+                  .sort(
+                    (a, b) =>
+                      Number(b.thumb_path === g.cover_path) -
+                      Number(a.thumb_path === g.cover_path),
+                  )
+                  .map((p) => (
+                    <button
+                      key={p.id}
+                      onClick={() => {
+                        select(5);
+                        history.pushState(null, "", "#section-5");
+                        locate(p);
+                      }}
+                    >
+                      <img
+                        loading="lazy"
+                        src={urls[p.thumb_path]}
+                        alt={p.original_name || "Photograph"}
+                      />
+                      {p.thumb_path === g.cover_path ? "Cover" : "Edit frame"}
+                    </button>
+                  ))}
+              </div>
+              {!previewCount && !g.cover_path && (
+                <p>
+                  Select a cover and star photographs in Photos to build your
+                  public edit.
+                </p>
+              )}
               <div className="toggle-row" style={{ borderTop: "none" }}>
                 <div>
                   <div className="lbl">Show this publicly</div>
@@ -738,7 +782,7 @@ export default function GalleryEditor() {
           </div>
 
           {/* ---- right: photos ---- */}
-          <div className="panel">
+          <div className="panel library" hidden={section !== 5}>
             <h2 id="section-5" className="serif">
               Photos ({photos.length})
             </h2>
@@ -848,7 +892,7 @@ export default function GalleryEditor() {
             )}
             {g.is_public && (
               <div className="hint-line">
-                ⭐ = in public sneak peek &nbsp;·&nbsp; ◆ = cover image
+                Starred frames are visible in your public edit.
               </div>
             )}
 

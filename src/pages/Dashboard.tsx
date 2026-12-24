@@ -1,5 +1,5 @@
 import { SecretField, codeError } from "./Access";
-import { Wordmark } from "../Brand";
+
 import { useEffect, useState, useRef } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
@@ -10,6 +10,7 @@ import type { Gallery } from "../lib/types";
 
 export default function Dashboard({ session }: { session: Session }) {
   const [galleries, setGalleries] = useState<Gallery[]>([]);
+  const [covers, cover] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, filter] = useState("");
   const [error, show] = useState("");
@@ -33,6 +34,17 @@ export default function Dashboard({ session }: { session: Session }) {
     if (error) show(error.message);
     setGalleries((data as Gallery[]) ?? []);
     setLoading(false);
+    const paths = (data || []).map((g) => g.cover_path).filter(Boolean);
+    if (paths.length) {
+      const result = await supabase.storage
+        .from("photos")
+        .createSignedUrls(paths, 1800);
+      cover(
+        Object.fromEntries(
+          (result.data || []).map((r) => [r.path, r.signedUrl]),
+        ),
+      );
+    }
   }
 
   const dialog = useRef<HTMLDialogElement>(null);
@@ -173,31 +185,15 @@ export default function Dashboard({ session }: { session: Session }) {
           </button>
         </form>
       </dialog>
-      <header>
-        <div className="bar">
-          <div>
-            <div className="brand serif">
-              <Wordmark />
-            </div>
-            <div className="brand-sub">photographer studio</div>
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="btn" onClick={() => open(false)}>
-              Set password
-            </button>
-            <button className="btn" onClick={() => supabase.auth.signOut()}>
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
-
       <div className="page fade">
         <div className="page-head">
           <div>
             <h1 className="serif">Your galleries</h1>
             <div className="sub">{session.user.email}</div>
           </div>
+          <button className="btn" onClick={() => open(false)}>
+            Set password
+          </button>
           <button className="btn solid" onClick={() => open(true)}>
             + New gallery
           </button>
@@ -224,6 +220,13 @@ export default function Dashboard({ session }: { session: Session }) {
           <div className="grid-cards">
             {visible.map((g) => (
               <div key={g.id} className="gcard">
+                {g.cover_path && covers[g.cover_path] && (
+                  <img
+                    className="studio-cover"
+                    alt=""
+                    src={covers[g.cover_path]}
+                  />
+                )}
                 <h3 className="serif">
                   <Link to={"/manage/" + g.id}>{g.title}</Link>
                 </h3>
@@ -270,12 +273,15 @@ export default function Dashboard({ session }: { session: Session }) {
                 </div>
               </div>
             ))}
-            <button className="gcard add" onClick={() => open(true)}>
-              <svg viewBox="0 0 24 24">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              New gallery
-            </button>
+            {!galleries.length && (
+              <section className="empty">
+                <h2>Your photo archive</h2>
+                <p>
+                  Choose Import galleries in the Studio menu to bring in your
+                  earlier work, or start a new gallery.
+                </p>
+              </section>
+            )}
           </div>
         )}
       </div>
