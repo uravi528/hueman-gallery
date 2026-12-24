@@ -53,7 +53,7 @@ export function makeSlug(title: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'gallery';
-  const rand = Math.random().toString(36).slice(2, 8);
+  const rand = crypto.randomUUID();
   return `${base}-${rand}`;
 }
 
@@ -61,6 +61,7 @@ export function makeSlug(title: string): string {
 export async function downloadFile(url: string, filename: string): Promise<void> {
   try {
     const res = await fetch(url);
+    if (!res.ok) throw Error("Download expired");
     const blob = await res.blob();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

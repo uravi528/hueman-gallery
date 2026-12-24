@@ -1,17 +1,17 @@
-import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { useState } from "react";
+import { supabase } from "../lib/supabase";
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [mode, setMode] = useState<'password' | 'link'>('password');
-  const [msg, setMsg] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "link">("password");
+  const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function signInPassword() {
     if (!email.trim() || !password) return;
     setBusy(true);
-    setMsg('');
+    setMsg("");
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
@@ -24,13 +24,18 @@ export default function Login() {
   async function sendLink() {
     if (!email.trim()) return;
     setBusy(true);
-    setMsg('');
+    setMsg("");
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: window.location.origin + "/studio",
+      },
     });
     setBusy(false);
-    setMsg(error ? error.message : 'Check your inbox — we sent you a sign-in link.');
+    setMsg(
+      error ? error.message : "Check your inbox — we sent you a sign-in link.",
+    );
   }
 
   return (
@@ -41,7 +46,7 @@ export default function Login() {
             hueman<span className="dot">.</span>
           </div>
 
-          {mode === 'password' ? (
+          {mode === "password" ? (
             <>
               <p>Photographer sign-in.</p>
               <input
@@ -55,12 +60,22 @@ export default function Login() {
                 placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && signInPassword()}
+                onKeyDown={(e) => e.key === "Enter" && signInPassword()}
               />
-              <button className="btn solid" onClick={signInPassword} disabled={busy}>
-                {busy ? 'Signing in…' : 'Sign in'}
+              <button
+                className="btn solid"
+                onClick={signInPassword}
+                disabled={busy}
+              >
+                {busy ? "Signing in…" : "Sign in"}
               </button>
-              <button className="auth-switch" onClick={() => { setMode('link'); setMsg(''); }}>
+              <button
+                className="auth-switch"
+                onClick={() => {
+                  setMode("link");
+                  setMsg("");
+                }}
+              >
                 Email me a sign-in link instead
               </button>
             </>
@@ -76,12 +91,18 @@ export default function Login() {
                 placeholder="you@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && sendLink()}
+                onKeyDown={(e) => e.key === "Enter" && sendLink()}
               />
               <button className="btn solid" onClick={sendLink} disabled={busy}>
-                {busy ? 'Sending…' : 'Send sign-in link'}
+                {busy ? "Sending…" : "Send sign-in link"}
               </button>
-              <button className="auth-switch" onClick={() => { setMode('password'); setMsg(''); }}>
+              <button
+                className="auth-switch"
+                onClick={() => {
+                  setMode("password");
+                  setMsg("");
+                }}
+              >
                 Sign in with a password
               </button>
             </>

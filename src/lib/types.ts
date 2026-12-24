@@ -1,5 +1,5 @@
-export type Theme = 'light' | 'dark';
-export type GridSize = 'small' | 'medium' | 'large';
+export type Theme = "light" | "dark";
+export type GridSize = "small" | "medium" | "large";
 
 export interface Gallery {
   id: string;
@@ -16,6 +16,11 @@ export interface Gallery {
   default_theme: Theme;
   default_size: GridSize;
   access_code: string | null;
+  code_hash: string | null;
+  progress: string;
+  plan: string;
+  favorites: string[];
+  client_notes: string;
   is_public: boolean;
   public_slug: string | null;
   cover_path: string | null;

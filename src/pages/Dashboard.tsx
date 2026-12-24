@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { Session } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
-import { makeSlug } from '../lib/image';
-import type { Gallery } from '../lib/types';
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import { makeSlug } from "../lib/image";
+import type { Gallery } from "../lib/types";
 
 export default function Dashboard({ session }: { session: Session }) {
   const [galleries, setGalleries] = useState<Gallery[]>([]);
@@ -16,29 +16,37 @@ export default function Dashboard({ session }: { session: Session }) {
 
   async function load() {
     const { data } = await supabase
-      .from('galleries')
-      .select('*')
-      .order('created_at', { ascending: false });
+      .from("galleries")
+      .select("*")
+      .order("created_at", { ascending: false });
     setGalleries((data as Gallery[]) ?? []);
     setLoading(false);
   }
 
   async function setPassword() {
-    const pw = window.prompt('Set a password for this account (at least 6 characters). Next time you can just sign in with email + password.');
+    const pw = window.prompt(
+      "Set a password for this account (at least 12 characters). Next time you can just sign in with email + password.",
+    );
     if (!pw) return;
-    if (pw.length < 6) {
-      alert('Password must be at least 6 characters.');
+    if (pw.length < 12) {
+      alert("Password must be at least 12 characters.");
       return;
     }
     const { error } = await supabase.auth.updateUser({ password: pw });
-    alert(error ? error.message : 'Password set. You can now sign in with email + password.');
+    alert(
+      error
+        ? error.message
+        : "Password set. You can now sign in with email + password.",
+    );
   }
 
   async function createGallery() {
-    const title = window.prompt('Gallery name (e.g. "Aanya & Dev — The Wedding")');
+    const title = window.prompt(
+      'Gallery name (e.g. "Aanya & Dev — The Wedding")',
+    );
     if (!title) return;
     const { data, error } = await supabase
-      .from('galleries')
+      .from("galleries")
       .insert({ owner_id: session.user.id, title, slug: makeSlug(title) })
       .select()
       .single();
@@ -59,7 +67,7 @@ export default function Dashboard({ session }: { session: Session }) {
             </div>
             <div className="brand-sub">photographer studio</div>
           </div>
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div style={{ display: "flex", gap: 10 }}>
             <button className="btn" onClick={setPassword}>
               Set password
             </button>
@@ -86,11 +94,21 @@ export default function Dashboard({ session }: { session: Session }) {
         ) : (
           <div className="grid-cards">
             {galleries.map((g) => (
-              <div key={g.id} className="gcard" onClick={() => nav(`/manage/${g.id}`)}>
+              <div
+                key={g.id}
+                className="gcard"
+                onClick={() => nav(`/manage/${g.id}`)}
+              >
                 <h3 className="serif">{g.title}</h3>
                 <div className="gmeta">
-                  {g.client_name && <>{g.client_name}<br /></>}
-                  {[g.location, g.shoot_date].filter(Boolean).join(' · ') || 'No details yet'}
+                  {g.client_name && (
+                    <>
+                      {g.client_name}
+                      <br />
+                    </>
+                  )}
+                  {[g.location, g.shoot_date].filter(Boolean).join(" · ") ||
+                    "No details yet"}
                 </div>
                 <div className="tags">
                   {g.allow_downloads ? (
@@ -98,7 +116,7 @@ export default function Dashboard({ session }: { session: Session }) {
                   ) : (
                     <span className="tag">View-only</span>
                   )}
-                  {g.access_code && <span className="tag">Code-locked</span>}
+                  {g.code_hash && <span className="tag">Code-locked</span>}
                   <span className="tag">{g.default_theme}</span>
                 </div>
               </div>

@@ -1,0 +1,208 @@
+import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
+
+async function result(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+export function validInquiry(b) {
+  return (
+    [b.name, b.email, b.message].every(
+      (x) => typeof x === "string" && x.trim() && x.length <= 3000,
+    ) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email) &&
+    b.email.length <= 254 &&
+    b.name.length <= 150 &&
+    (b.starts == null ||
+      (typeof b.starts === "string" && Number.isFinite(Date.parse(b.starts))))
+  );
+}
+export async function sign(db, paths) {
+  const urls = {};
+  const unique = [...new Set(paths.filter(Boolean))];
+  for (let i = 0; i < unique.length; i += 100) {
+    const rows = await result(
+      db.storage
+        .from("photos")
+        .createSignedUrls(unique.slice(i, i + 100), 1800),
+    );
+    for (const r of rows) if (r.signedUrl) urls[r.path] = r.signedUrl;
+  }
+  return urls;
+}
+const fields =
+  "id,title,public_slug,cover_path,intro_heading,intro_text,default_theme,logo_url,watermark_url,watermark_enabled,location,shoot_date";
+export default async function handler(req, res) {
+  res.setHeader("Cache-Control", "private, no-store");
+  const fail = (status, error) => res.status(status).json({ error });
+  if (
+    req.method !== "POST" ||
+    !req.headers["content-type"]?.startsWith("application/json")
+  )
+    return fail(400, "JSON POST required");
+  const b = req.body || {};
+  const { action, slug, code = "" } = b;
+  const bad = () => fail(400, "Check your details and try again.");
+  if (
+    !["site", "preview", "portal", "save", "inquire"].includes(action) ||
+    JSON.stringify(b).length > 80000
+  )
+    return bad();
+  try {
+    const db = createClient(
+      process.env.VITE_SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      { auth: { persistSession: false } },
+    );
+    const ip =
+      req.headers["x-vercel-forwarded-for"] || req.socket.remoteAddress;
+    const limit = (key, cap) =>
+      result(
+        db.rpc("consume", {
+          k_in: createHash("sha256").update(key).digest("hex"),
+          cap,
+        }),
+      );
+    const busy = () =>
+      fail(429, "Too many requests. Try again in ten minutes.");
+    if (!(await limit("all:" + ip, 180))) return busy();
+    if (action === "inquire") {
+      if (!validInquiry(b)) return bad();
+      if (!(await limit("form:" + ip, 6))) return busy();
+      const { error } = await db
+        .from("inquiries")
+        .insert({
+          name: b.name,
+          email: b.email,
+          message: b.message,
+          starts: b.starts ?? null,
+        });
+      return error
+        ? fail(409, "Could not submit. Refresh availability and retry.")
+        : res.json({ ok: true });
+    }
+    if (action === "site") {
+      const pages = await result(
+        db.from("pages").select("*").eq("published", true).order("slug"),
+      );
+      const galleries = await result(
+        db
+          .from("galleries")
+          .select("title,public_slug,cover_path")
+          .eq("is_public", true)
+          .order("created_at", { ascending: false }),
+      );
+      const slots = await result(
+        db
+          .from("slots")
+          .select("starts")
+          .eq("available", true)
+          .gt("starts", new Date().toISOString())
+          .order("starts"),
+      );
+      const urls = await sign(db, [
+        ...galleries.map((g) => g.cover_path),
+        ...pages.map((p) => p.film).filter((p) => p?.startsWith("films/")),
+      ]);
+      return res.json({ pages, galleries, slots, urls });
+    }
+    if (
+      typeof slug !== "string" ||
+      !slug ||
+      slug.length > 300 ||
+      typeof code !== "string" ||
+      code.length > 128
+    )
+      return bad();
+    const preview = action === "preview";
+    const query = db.from("galleries");
+    const g = await result(
+      preview
+        ? query
+            .select(fields)
+            .eq("public_slug", slug)
+            .eq("is_public", true)
+            .maybeSingle()
+        : query
+            .select(
+              fields +
+                ",slug,client_name,allow_downloads,default_size,progress,plan,client_notes,favorites",
+            )
+            .eq("slug", slug)
+            .maybeSingle(),
+    );
+    if (!g) return fail(404, "Gallery unavailable");
+    if (!preview) {
+      if (code && !(await limit("gate:" + g.id, 30))) return busy();
+      const allowed = await result(
+        db.rpc("verify_gallery", { gid: g.id, candidate: code }),
+      );
+      if (!allowed) {
+        if (code)
+          await result(
+            db
+              .from("audit_events")
+              .insert({ event: "Access denied", subject: g.id }),
+          );
+        return res.json({ locked: true });
+      }
+    }
+    const photos = [];
+    for (;;) {
+      let q = db
+        .from("photos")
+        .select(
+          g.allow_downloads ? "id,thumb_path,storage_path" : "id,thumb_path",
+        )
+        .eq("gallery_id", g.id);
+      if (preview) q = q.eq("is_preview", true);
+      const rows = await result(
+        q
+          .order("sort_order")
+          .order("id")
+          .range(photos.length, photos.length + 499),
+      );
+      photos.push(...rows);
+      if (rows.length < 500) break;
+    }
+    if (action === "save") {
+      const ids = new Set(photos.map((p) => p.id));
+      if (
+        !Array.isArray(b.favorites) ||
+        !b.favorites.every((id) => ids.has(id)) ||
+        typeof b.notes !== "string" ||
+        b.notes.length > 5000
+      )
+        return bad();
+      await result(
+        db
+          .from("galleries")
+          .update({
+            favorites: [...new Set(b.favorites)],
+            client_notes: b.notes,
+          })
+          .eq("id", g.id),
+      );
+      return res.json({ ok: true });
+    }
+    if (!preview)
+      await result(
+        db
+          .from("audit_events")
+          .insert({
+            event: g.allow_downloads
+              ? "Gallery and originals issued"
+              : "Gallery viewed",
+            subject: g.id,
+          }),
+      );
+    const urls = await sign(db, [
+      g.cover_path,
+      ...photos.flatMap((p) => [p.thumb_path, p.storage_path]),
+    ]);
+    return res.json({ g, photos, urls });
+  } catch {
+    return fail(503, "Service unavailable. Please try again later.");
+  }
+}

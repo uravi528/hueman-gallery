@@ -1,102 +1,31 @@
-# hueman. — client galleries
+# hueman. / MIXOFUS
 
-A self-hosted client gallery app for Hueman Story. Upload photos, share a private
-link, let clients view and download full-resolution files (or lock it to view-only).
-Built with **React + TypeScript + Vite + Supabase**, deploys free on **Vercel**.
+React, TypeScript, Supabase and Vercel. The public site uses `/`, `/stories/himanee`, `/stories/parampara`, `/book` and `/showcase`. Studio lives at `/studio`. Existing `/g/:slug` and `/p/:publicSlug` routes stay in place.
 
----
+## Preview and migration
 
-## What it does
+1. Use Node 22.12+ or 24 and run `npm ci`. Copy `.env.example` to `.env.local`. Set **VITE_SUPABASE_URL** and **VITE_SUPABASE_ANON_KEY** to the staging project's URL and anon key. Set **SUPABASE_SERVICE_ROLE_KEY** to that project's server-only service role key. Never give it a VITE prefix or commit it. Configure the same three values in Vercel Preview. Keep untrusted branches away from any environment with privileged secrets.
+2. Start with an isolated Supabase project. For a **new empty project only**, run `supabase/schema.sql` first. For an existing project take a database backup and separate Storage snapshot, record gallery and photo counts, bucket settings and policies, and rehearse on a copy. **Never rerun schema.sql on an existing installation**. It creates public read policies.
+3. In SQL Editor run `supabase/migration-all.sql`, then run `supabase/studio.sql` once as a single transaction. Stop on any error and roll back. Check for extra permissive storage policies on customized projects. Verify legacy thumbnails use gallery-id/thumb-… and originals use gallery-id/… before upgrading. New writes enforce these paths. The migration hashes existing codes in place, keeps slugs and file locations, and makes photos private. Previous raw public Storage URLs will stop working. Brand assets stay public.
+4. Disable public sign-ups in Auth, invite staff, set Site URL and allow the exact preview and production `/studio` redirect URLs. Configure Auth rate limits and strong password requirements. Assign each verified photographer by UUID in SQL Editor, then sign out and back in.
 
-**For you (owner)**
-- Email magic-link sign-in (you + your partner, no passwords)
-- Create unlimited galleries, each with its own unguessable private link
-- Drag-and-drop photo upload — full resolution kept, thumbnails made automatically in-browser
-- Upload **your own logo** (header) and **your own watermark PNG** (your Canva mark)
-- Per-gallery toggles: allow downloads vs view-only, watermark on/off, default light/dark, default photo size, optional access code
-
-**For your clients**
-- Open the link, no account needed
-- Switch between **light cinematic** and **dark cinematic** themes
-- Change photo **size** (small / medium / large)
-- Full-screen lightbox with arrow-key navigation
-- Select specific photos and download, or download all, at full resolution
-- Optional access-code gate
-
----
-
-## 1. Create the Supabase project
-
-1. Go to [supabase.com](https://supabase.com) → **New project** (free tier is fine).
-2. Open **SQL Editor → New query**, paste the entire contents of
-   [`supabase/schema.sql`](./supabase/schema.sql), and click **Run**.
-   This creates the tables, security rules, and the `photos` + `brand` storage buckets.
-3. In **Authentication → Providers → Email**, make sure **Email** is enabled
-   (magic link works out of the box).
-4. In **Project Settings → API**, copy your **Project URL** and **anon public** key.
-
-## 2. Run locally
-
-```bash
-npm install
-cp .env.example .env        # then paste your URL + anon key into .env
-npm run dev
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+    || '{"hueman_role":"photographer"}'::jsonb
+where id = 'REPLACE_WITH_VERIFIED_STAFF_UUID'::uuid;
 ```
 
-Open the local URL it prints. Sign in with your email, click the magic link,
-and you're in the dashboard.
+5. Run `npx vercel dev` for frontend and API together against staging. Plain Vite alone only serves the frontend. In Vercel use the Vite preset, build command `npm run build`, output `dist`, and a supported Node version. Verify the preview before production. Test old links, code entry, upload, preview isolation, downloads, staff permissions and a booking. Compare post-migration counts and paths to the snapshot.
+6. **Production requires explicit approval.** Schedule a maintenance window. Back up again, configure production keys, run the approved upgrade, grant roles, then promote the tested build together with the API. The old frontend cannot read private files. If rollback is needed keep traffic paused, restore coordinated database, policy and bucket snapshots plus the prior app, and review privacy before reopening. Hashes cannot be converted back to codes.
 
-> First sign-in creates your owner account automatically. Have your partner sign in
-> with their email the same way — both of you can manage all galleries.
+## Studio workflow
 
-## 3. Deploy to Vercel
+- Each photographer manages their own galleries. Website content, uploaded films, inquiries, slots and audit history are shared across photographer accounts. No client account is required. Anyone with a gallery link and its optional code shares its notes and favorites. Legacy links and codes may have been exposed under old public policies. Set new strong codes for sensitive galleries. Signed links last 30 minutes. Disabling downloads stops new original URLs, but cannot revoke issued links or prevent copying previews.
+- In Galleries, choose a cover and star only approved previews, then enable public sharing. A public cover is visible even when unstarred. In Website select the public slug for each story and homepage. Confirm the supplied editorial draft copy and attach approved media before launch. Upload MP4/WebM directly within the Supabase bucket's configured size and MIME limits or enter an HTTPS film link. Replaced files remain in storage.
+- In Availability add local times. Inquiries use each visitor's local timezone. Multiple pending requests are possible. Confirmation locks a time. Close or decline a confirmed request before manually reopening the slot. Contact clients manually from their submitted details. No automated mail or payment processing is configured.
+- The API uses Vercel's trusted forwarded IP for fixed ten-minute rate windows. Keep this endpoint behind Vercel. Audit events track database edits and access decisions, without recording codes or signed URLs. Configure operational retention as appropriate.
 
-1. Push this folder to a GitHub repo.
-2. On [vercel.com](https://vercel.com) → **Add New → Project** → import the repo.
-3. Framework preset: **Vite**. Build command `npm run build`, output `dist`.
-4. Add two **Environment Variables** (same names as `.env`):
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-5. Deploy.
-6. Back in Supabase → **Authentication → URL Configuration**, set the **Site URL**
-   to your Vercel domain so magic links redirect correctly.
+## Checks
 
-A `vercel.json` is included so client-side routes like `/g/your-gallery` work on refresh.
-
----
-
-## How sharing works
-
-Each gallery gets a link like `your-site.com/g/aanya-dev-wedding-x7k2p9`.
-The random suffix makes it effectively unguessable — that's the privacy model
-(the same approach Pic-Time and most client-gallery tools use).
-
-The optional **access code** is a friendly courtesy gate, not hard cryptographic
-protection: because files are served from a public bucket for fast viewing, anyone
-with the exact link can reach the gallery. For most client work this is exactly right.
-If you ever need true hard-locking (signed, expiring URLs), that's a later upgrade
-using Supabase signed URLs + an edge function — ask and it can be added.
-
-## Free-tier notes
-
-Supabase's free tier includes 1 GB of file storage. Full-res wedding sets add up,
-so when you grow you can either:
-- archive older galleries (delete photos after clients have downloaded), or
-- upgrade Supabase storage (cheap, pay-as-you-go), or
-- point the `photos` bucket at an external S3-compatible store.
-
-The app itself stays free on Vercel.
-
-## Project structure
-
-```
-supabase/schema.sql        database + storage setup (run once)
-src/lib/supabase.ts         client + storage URL helpers
-src/lib/image.ts            thumbnail generation, slugs, downloads
-src/lib/types.ts            shared types
-src/pages/Login.tsx         owner sign-in
-src/pages/Dashboard.tsx     gallery list + create
-src/pages/GalleryEditor.tsx settings, branding, photo upload
-src/pages/ClientGallery.tsx the public client view
-src/index.css               light/dark cinematic themes
-```
+Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser` and `npm audit`. Set CHROME_PATH to your Chromium executable if different from /usr/bin/chromium. Tests use embedded PostgreSQL with simulated Auth and Storage schemas, mocked API transports and a local mobile browser fixture. Hosted Auth, Storage, email delivery, production-sized galleries and deployment still need staging verification.
