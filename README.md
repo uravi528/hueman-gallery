@@ -38,6 +38,14 @@ The homepage opens with the home cover followed by story covers and other publis
 
 ## Original Hueman galleries
 
-During staging, use **Photographer Studio → Manage original galleries** to edit on the original host with the existing photographer account. The new Studio lists galleries in its configured Supabase project for the signed-in owner. It does not copy private photos, codes or accounts across databases. **Client portal** accepts private links from the current site or hueman-gallery.vercel.app and opens them on their original host. A bare gallery ID from the end of the link uses the current host. Access codes are entered only on the gallery page.
+During staging, use **Photographer Studio → Manage original galleries** to edit on the original host with the existing photographer account. The new Studio lists galleries in its configured Supabase project for the signed-in owner. It does not copy private photos, codes or accounts across databases. **Client portal** accepts private links from the current site or hueman-gallery.vercel.app and opens them on their original host. Use the full private link. A code alone cannot identify the gallery. Access codes are entered only on the gallery page.
 
 Himanee’s story uses the existing public preview on the original host until a matching published gallery exists locally. Setting another public slug in Website overrides this connection. Unpublish the story to remove it from the journal. The optional print tones affect display only. After the approved in-place production migration, keep the original hostname and photographer Auth identities so existing links and ownership continue to work.
+
+## Deliver a gallery
+
+1. Sign in at `/studio` using a provisioned photographer account. Use Email link for first access or password recovery, then Set password. A new Supabase project needs its own invited users and photographer roles.
+2. Choose New gallery, fill in the client and shoot details and optionally set an access code of at least eight characters. Store it securely before submitting. In Edit, press Save details to change the name, client, location or date.
+3. Upload the logo and watermark in Branding. Enable watermarking in Sharing & access. Upload photos, select the cover and star public previews. The cover becomes public too when you enable Public sneak peek.
+4. Copy the private link from Sharing & access and send it privately. Send the code separately. Clients can open the link directly or paste it into `/client`, then enter their code if prompted. They do not need Studio accounts.
+5. Codes cannot be retrieved. Replace a forgotten code in Sharing & access. Removing a code makes the gallery accessible to anyone with the private link. Previously issued signed URLs can remain valid for up to 30 minutes.

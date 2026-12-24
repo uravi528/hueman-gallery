@@ -141,6 +141,10 @@ try {
   await page.getByRole("alert").waitFor();
   await link.fill("http://127.0.0.1:5187/g/test");
   await page.getByText("Open my gallery").click();
+  await page.fill("[type=password]", "wrong");
+  await page.getByText("Enter gallery").click();
+  await page.getByText("Incorrect code").waitFor();
+  assert.equal(await page.locator(".shot").count(), 0);
   await page.fill("[type=password]", "correct");
   await page.getByText("Enter gallery").click();
   await page.locator(".client-plan[open]").waitFor();
@@ -154,32 +158,70 @@ try {
   assert.equal(await page.locator(".dl").count(), 0);
   await page.goto("http://127.0.0.1:5187/studio");
   await page.getByText("Manage original galleries").waitFor();
-  await page.route("https://local-test.invalid/rest/v1/galleries**", (route) =>
-    route.fulfill({
-      json: [
-        {
-          id: "gallery1",
-          title: "Portraits",
-          client_name: "Sample",
-          slug: "test",
-        },
-      ],
-    }),
+  await page.getByRole("button", { name: "Email link", exact: true }).click();
+  await page.getByRole("button", { name: "Send sign-in link" }).waitFor();
+  await page.getByRole("button", { name: "Password", exact: true }).click();
+  await page.getByRole("button", { name: "Show Password" }).click();
+  assert.equal(
+    await page.locator(".secret-field input").getAttribute("type"),
+    "text",
   );
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "sb-local-test-auth-token",
-      JSON.stringify({
+  const row = {
+    id: "gallery1",
+    title: "Portraits",
+    client_name: "Sample",
+    slug: "test",
+    favorites: [],
+    is_public: false,
+    allow_downloads: true,
+    watermark_enabled: false,
+    default_theme: "light",
+    default_size: "small",
+    code_hash: null,
+  };
+  await page.route(
+    "https://local-test.invalid/rest/v1/galleries**",
+    (route) => {
+      const req = route.request();
+      if (req.method() === "PATCH") {
+        const patch = req.postDataJSON();
+        if ("access_code" in patch) {
+          row.code_hash = patch.access_code ? "fixture" : null;
+          delete patch.access_code;
+        }
+        Object.assign(row, patch);
+      }
+      return route.fulfill({
+        json: req.url().includes("id=eq.") ? row : [row],
+      });
+    },
+  );
+  await page.route("https://local-test.invalid/rest/v1/photos**", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.route("https://local-test.invalid/auth/v1/token**", (route) =>
+    route.fulfill({
+      json: {
+        token_type: "bearer",
         access_token: "fixture",
         refresh_token: "fixture",
-        expires_at: Date.now() / 1000 + 3600,
+        expires_in: 3600,
         user: { id: "test", app_metadata: { hueman_role: "photographer" } },
-      }),
-    ),
+      },
+    }),
   );
-  await page.goto("http://127.0.0.1:5187/studio");
+  await page.getByLabel("Studio email").fill("studio@example.org");
+  await page.locator(".secret-field input").fill("local-only-test");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByText("Your galleries").waitFor();
   await page.getByText("Portraits").waitFor();
+  await page
+    .getByRole("button", { name: "+ New gallery", exact: true })
+    .click();
+  await page
+    .getByLabel("Optional access code", { exact: true })
+    .fill("local-only");
+  await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("searchbox").fill("absent");
   await page.getByText("No matching galleries.").waitFor();
   await page.getByRole("searchbox").fill("sample");
@@ -190,6 +232,27 @@ try {
   assert.equal(
     await page.getByText("Client view ↗").getAttribute("href"),
     "/g/test",
+  );
+  await page.getByText("Edit", { exact: true }).click();
+  await page.getByLabel("Gallery name").fill("Updated portraits");
+  await page.getByLabel("Location", { exact: true }).fill("Hunter College");
+  await page.getByLabel("Date", { exact: true }).fill("2026-06-01");
+  await page.getByText("Save details").click();
+  await page.getByRole("heading", { name: "Updated portraits" }).waitFor();
+  assert.equal(row.location, "Hunter College");
+  assert.equal(row.shoot_date, "2026-06-01");
+  await page.locator(".code-control input").fill("example-only");
+  await page.getByText("Set code", { exact: true }).click();
+  await page.getByText("Code required", { exact: true }).waitFor();
+  assert.equal(await page.locator(".code-control input").inputValue(), "");
+  await page.getByRole("switch", { name: "Show this publicly" }).click();
+  await page.getByText("Public link", { exact: true }).waitFor();
+  assert.equal(row.is_public, true);
+  assert.equal(await page.locator(".edit-nav a").count(), 6);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
   );
   assert.deepEqual(errors, []);
   console.log(

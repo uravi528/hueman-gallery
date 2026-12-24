@@ -1,3 +1,4 @@
+import { SecretField } from "./Access";
 import { Link } from "react-router-dom";
 import { originalOrigin } from "../lib/galleryLinks";
 import { Wordmark } from "../Brand";
@@ -41,88 +42,94 @@ export default function Login() {
     );
   }
 
+  const usingPassword = mode === "password";
   return (
-    <div className="app">
-      <div className="auth-wrap">
-        <div className="auth-card fade">
-          <div className="brand serif">
-            <Wordmark />
-          </div>
-
-          {mode === "password" ? (
-            <>
-              <p>Photographer Studio</p>
-              <input
-                type="email"
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-              <input
-                type="password"
-                placeholder="Password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && signInPassword()}
-              />
+    <main className="app entry">
+      <Link to="/" className="brand">
+        <Wordmark />
+      </Link>
+      <section className="entry-panel">
+        <div className="entry-title">
+          <small>Hetu &amp; Urav</small>
+          <h1>Photographer Studio</h1>
+        </div>
+        <form
+          className="paper"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy) void (usingPassword ? signInPassword() : sendLink());
+          }}
+        >
+          <div className="choices">
+            {(["password", "link"] as const).map((m) => (
               <button
-                className="btn solid"
-                onClick={signInPassword}
+                type="button"
+                key={m}
                 disabled={busy}
-              >
-                {busy ? "Signing in…" : "Sign in"}
-              </button>
-              <button
-                className="auth-switch"
+                aria-pressed={mode === m}
                 onClick={() => {
-                  setMode("link");
+                  setMode(m);
                   setMsg("");
+                  setPassword("");
                 }}
               >
-                Email me a sign-in link instead
+                {m === "password" ? "Password" : "Email link"}
               </button>
-            </>
+            ))}
+          </div>
+          <label>
+            Studio email
+            <input
+              type="email"
+              autoComplete="username"
+              value={email}
+              required
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          {usingPassword ? (
+            <SecretField
+              label="Password"
+              value={password}
+              change={setPassword}
+            />
           ) : (
-            <>
-              <p>
-                We&rsquo;ll email you a one-time sign-in link.
-                <br />
-                Use this the first time, or if you forget your password.
-              </p>
-              <input
-                type="email"
-                placeholder="you@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && sendLink()}
-              />
-              <button className="btn solid" onClick={sendLink} disabled={busy}>
-                {busy ? "Sending…" : "Send sign-in link"}
-              </button>
-              <button
-                className="auth-switch"
-                onClick={() => {
-                  setMode("password");
-                  setMsg("");
-                }}
-              >
-                Sign in with a password
-              </button>
-            </>
+            <p>
+              Use your invited photographer email. After you sign in, choose Set
+              password in Galleries.
+            </p>
           )}
-
+          <button className="btn solid" disabled={busy}>
+            {busy
+              ? "Please wait…"
+              : usingPassword
+                ? "Sign in"
+                : "Send sign-in link"}
+          </button>
+          {usingPassword && (
+            <button
+              type="button"
+              className="auth-switch"
+              onClick={() => {
+                setMode("link");
+                setPassword("");
+                setMsg("");
+              }}
+            >
+              Forgot password? Email me a link
+            </button>
+          )}
+          <p role="status">{msg}</p>
           <div className="entry-links">
             {location.origin !== originalOrigin && (
               <a href={originalOrigin + "/"} target="_blank" rel="noreferrer">
                 Manage original galleries ↗
               </a>
             )}
-            <Link to="/client">Looking for your client gallery?</Link>
-            <Link to="/">Back to Hueman</Link>
+            <Link to="/client">Client portal →</Link>
           </div>
-          {msg && <div className="auth-msg">{msg}</div>}
-        </div>
-      </div>
-    </div>
+        </form>
+      </section>
+    </main>
   );
 }

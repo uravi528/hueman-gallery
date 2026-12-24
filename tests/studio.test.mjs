@@ -53,6 +53,18 @@ insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
       "select access_code is null and verify_gallery(id,'test1234') and not verify_gallery(id,'wrong') from galleries where slug='legacy'",
     ),
   );
+  await db.exec("update galleries set access_code='replaced-code'");
+  assert(
+    await scalar(
+      "select access_code is null and verify_gallery(id,'replaced-code') and not verify_gallery(id,'test1234') from galleries",
+    ),
+  );
+  await db.exec("update galleries set access_code=''");
+  assert(
+    await scalar(
+      "select access_code is null and code_hash is null and verify_gallery(id,'') from galleries",
+    ),
+  );
   assert.equal(await scalar("select storage_path from photos"), "original");
   assert.equal(
     await scalar("select public from storage.buckets where id='photos'"),

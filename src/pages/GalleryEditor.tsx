@@ -1,3 +1,4 @@
+import { CodeControl } from "./Access";
 import { Wordmark } from "../Brand";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -53,19 +54,42 @@ export default function GalleryEditor() {
     setPhotos((ph as Photo[]) ?? []);
   }
 
+  const [status, report] = useState("");
+  const [filter, choose] = useState("All");
+  async function copy(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      report("Link copied");
+    } catch {
+      report("Select the link and copy it manually.");
+    }
+  }
   async function patch(fields: Partial<Gallery>) {
-    if (!g) return;
-    setG({ ...g, ...fields });
-    const { error } = await supabase
+    if (!g) return false;
+    report("Saving…");
+    const { data, error } = await supabase
       .from("galleries")
       .update(fields)
-      .eq("id", g.id);
+      .eq("id", g.id)
+      .select("id,code_hash")
+      .single();
     if (error) {
-      alert(error.message);
-      await load();
-    } else if ("access_code" in fields) await load();
+      report(error.message);
+      return false;
+    }
+    setG((prev) =>
+      prev
+        ? {
+            ...prev,
+            ...fields,
+            access_code: null,
+            ...("access_code" in fields ? { code_hash: data.code_hash } : {}),
+          }
+        : prev,
+    );
+    report("Saved");
+    return true;
   }
-
   // ---- photo upload (appears live as each finishes) ----
   async function uploadPhotos(files: FileList | File[]) {
     if (!g) return;
@@ -248,47 +272,70 @@ export default function GalleryEditor() {
           All galleries
         </button>
 
+        <div className="edit-title">
+          <h1 className="serif">{g.title}</h1>
+          <span role="status">{status}</span>
+        </div>
+        <nav className="edit-nav" aria-label="Gallery sections">
+          {[
+            "Details",
+            "Branding",
+            "Client portal",
+            "Sharing & access",
+            "Public sneak peek",
+            "Photos",
+          ].map((label, i) => (
+            <a key={label} href={"#section-" + i}>
+              {label}
+            </a>
+          ))}
+        </nav>
         <div className="editor-grid">
           {/* ---- left: settings ---- */}
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div className="panel">
-              <h2 className="serif">Details</h2>
-              <div className="field">
-                <label>Gallery name</label>
-                <input
-                  value={g.title}
-                  onChange={(e) => setG({ ...g, title: e.target.value })}
-                  onBlur={(e) => patch({ title: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label>Client</label>
-                <input
-                  value={g.client_name ?? ""}
-                  onChange={(e) => setG({ ...g, client_name: e.target.value })}
-                  onBlur={(e) => patch({ client_name: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label>Location</label>
-                <input
-                  value={g.location ?? ""}
-                  onChange={(e) => setG({ ...g, location: e.target.value })}
-                  onBlur={(e) => patch({ location: e.target.value })}
-                />
-              </div>
-              <div className="field">
-                <label>Date</label>
-                <input
-                  type="date"
-                  value={g.shoot_date ?? ""}
-                  onChange={(e) => patch({ shoot_date: e.target.value })}
-                />
-              </div>
+              <h2 id="section-0" className="serif">
+                Details
+              </h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const values = new FormData(e.currentTarget);
+                  const title = String(values.get("title")).trim();
+                  if (!title) return report("Enter a gallery name.");
+                  void patch({
+                    title,
+                    client_name: String(values.get("client")),
+                    location: String(values.get("location")),
+                    shoot_date: String(values.get("date")) || null,
+                  });
+                }}
+              >
+                {[
+                  ["Gallery name", "title", g.title],
+                  ["Client", "client", g.client_name],
+                  ["Location", "location", g.location],
+                  ["Date", "date", g.shoot_date],
+                ].map(([label, name, value]) => (
+                  <div className="field" key={name}>
+                    <label htmlFor={name!}>{label}</label>
+                    <input
+                      type={name === "date" ? "date" : "text"}
+                      id={name!}
+                      name={name!}
+                      required={name === "title"}
+                      defaultValue={value || ""}
+                    />
+                  </div>
+                ))}
+                <button className="btn solid">Save details</button>
+              </form>
             </div>
 
             <div className="panel">
-              <h2 className="serif">Branding</h2>
+              <h2 id="section-1" className="serif">
+                Branding
+              </h2>
               <div className="field">
                 <label>Title logo (shown in header)</label>
                 <button
@@ -349,7 +396,9 @@ export default function GalleryEditor() {
             </div>
 
             <div className="panel">
-              <h2 className="serif">Client portal</h2>
+              <h2 id="section-2" className="serif">
+                Client portal
+              </h2>
               <div className="paper">
                 <label>
                   Progress
@@ -374,16 +423,23 @@ export default function GalleryEditor() {
                     .join(", ")}
                 </p>
               </div>
-              <h2 className="serif">Sharing & access</h2>
+            </div>
+            <div className="panel">
+              <h2 id="section-3" className="serif">
+                Sharing & access
+              </h2>
               <div className="toggle-row" style={{ borderTop: "none" }}>
                 <div>
                   <div className="lbl">Allow downloads</div>
                   <div className="desc">
-                    Off = clients can view but not save. Full-res downloads when
-                    on.
+                    Allow original file downloads. Viewers can still copy
+                    visible previews.
                   </div>
                 </div>
-                <div
+                <button
+                  role="switch"
+                  aria-label="Allow downloads"
+                  aria-checked={g.allow_downloads}
                   className={`sw ${g.allow_downloads ? "on" : ""}`}
                   onClick={() => patch({ allow_downloads: !g.allow_downloads })}
                 />
@@ -395,7 +451,10 @@ export default function GalleryEditor() {
                     Overlays your uploaded mark on previews. Off by default.
                   </div>
                 </div>
-                <div
+                <button
+                  role="switch"
+                  aria-label="Show watermark"
+                  aria-checked={g.watermark_enabled}
                   className={`sw ${g.watermark_enabled ? "on" : ""}`}
                   onClick={() =>
                     patch({ watermark_enabled: !g.watermark_enabled })
@@ -431,33 +490,17 @@ export default function GalleryEditor() {
                   <option value="large">Large</option>
                 </select>
               </div>
-              <div className="field">
-                <label>Access code (optional)</label>
-                <button
-                  className="btn"
-                  onClick={() => {
-                    const value = prompt(
-                      "New code (8+ characters), or empty to remove",
-                    );
-                    if (value !== null) {
-                      if (value.trim() && value.trim().length < 8)
-                        return alert("Use at least eight characters");
-                      void patch({ access_code: value.trim() });
-                    }
-                  }}
-                >
-                  {g.code_hash ? "Change / remove code" : "Set code"}
-                </button>
-              </div>
+              <CodeControl
+                locked={!!g.code_hash}
+                save={(access_code) => patch({ access_code })}
+              />
               <div className="field" style={{ marginBottom: 0 }}>
                 <label>Private client link (full gallery)</label>
                 <div className="share-box">
                   <input value={privateLink()} readOnly />
                   <button
                     className="btn solid link-btn"
-                    onClick={() =>
-                      navigator.clipboard?.writeText(privateLink())
-                    }
+                    onClick={() => copy(privateLink())}
                   >
                     Copy
                   </button>
@@ -467,16 +510,21 @@ export default function GalleryEditor() {
 
             {/* ---- public sneak peek ---- */}
             <div className="panel">
-              <h2 className="serif">Public sneak peek</h2>
+              <h2 id="section-4" className="serif">
+                Public sneak peek
+              </h2>
               <div className="toggle-row" style={{ borderTop: "none" }}>
                 <div>
                   <div className="lbl">Show this publicly</div>
                   <div className="desc">
-                    A separate public page with only the photos you star below —
-                    view-only, no downloads. Safe to post anywhere.
+                    Only the cover and starred previews are public. Anyone can
+                    see them, even if your private gallery has a code.
                   </div>
                 </div>
-                <div
+                <button
+                  role="switch"
+                  aria-label="Show this publicly"
+                  aria-checked={g.is_public}
                   className={`sw ${g.is_public ? "on" : ""}`}
                   onClick={togglePublic}
                 />
@@ -533,9 +581,7 @@ export default function GalleryEditor() {
                       <input value={publicLink()} readOnly />
                       <button
                         className="btn solid link-btn"
-                        onClick={() =>
-                          navigator.clipboard?.writeText(publicLink())
-                        }
+                        onClick={() => copy(publicLink())}
                       >
                         Copy
                       </button>
@@ -560,8 +606,18 @@ export default function GalleryEditor() {
 
           {/* ---- right: photos ---- */}
           <div className="panel">
-            <h2 className="serif">Photos ({photos.length})</h2>
+            <h2 id="section-5" className="serif">
+              Photos ({photos.length})
+            </h2>
             <div
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  fileRef.current?.click();
+                }
+              }}
               className={`uploader ${drag ? "drag" : ""}`}
               onClick={() => fileRef.current?.click()}
               onDragOver={(e) => {
@@ -596,25 +652,64 @@ export default function GalleryEditor() {
             />
             {progress && <div className="progress">{progress}</div>}
 
+            {!g.is_public && (
+              <p className="hint-line">
+                Choose your cover and star previews here before turning on
+                public sharing.
+              </p>
+            )}
             {g.is_public && (
               <div className="hint-line">
                 ⭐ = in public sneak peek &nbsp;·&nbsp; ◆ = cover image
               </div>
             )}
 
+            <div className="choices photo-choices">
+              {["All", "Starred", "Favorites"].map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={filter === label}
+                  onClick={() => choose(label)}
+                >
+                  {label} ·{" "}
+                  {label === "All"
+                    ? photos.length
+                    : label === "Starred"
+                      ? previewCount
+                      : photos.filter((p) => g.favorites?.includes(p.id))
+                          .length}
+                </button>
+              ))}
+            </div>
             {photos.length > 0 && (
               <div className="thumb-grid">
-                {photos.map((p) => (
-                  <div
-                    key={p.id}
-                    className={`thumb ${p.is_preview ? "is-preview" : ""} ${g.cover_path === p.thumb_path ? "is-cover" : ""}`}
-                  >
-                    <img src={urls[p.thumb_path]} alt="" />
-                    {g.is_public && (
+                {photos
+                  .filter(
+                    (p) =>
+                      filter === "All" ||
+                      (filter === "Starred"
+                        ? p.is_preview
+                        : g.favorites?.includes(p.id)),
+                  )
+                  .map((p) => (
+                    <div
+                      key={p.id}
+                      className={`thumb ${p.is_preview ? "is-preview" : ""} ${g.cover_path === p.thumb_path ? "is-cover" : ""}`}
+                    >
+                      <img
+                        loading="lazy"
+                        src={urls[p.thumb_path]}
+                        alt={p.original_name || "Photo"}
+                      />
                       <>
                         <button
                           className={`star ${p.is_preview ? "on" : ""}`}
-                          title="Add to public sneak peek"
+                          aria-pressed={p.is_preview}
+                          title={
+                            p.is_preview
+                              ? "Unstar preview"
+                              : "Star for public preview"
+                          }
                           onClick={() => togglePreview(p)}
                         >
                           <svg viewBox="0 0 24 24">
@@ -629,14 +724,17 @@ export default function GalleryEditor() {
                           Set cover
                         </button>
                       </>
-                    )}
-                    <button className="rm" onClick={() => removePhoto(p)}>
-                      <svg viewBox="0 0 24 24">
-                        <path d="M18 6L6 18M6 6l12 12" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
+                      <button
+                        aria-label={"Remove " + (p.original_name || "photo")}
+                        className="rm"
+                        onClick={() => removePhoto(p)}
+                      >
+                        <svg viewBox="0 0 24 24">
+                          <path d="M18 6L6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
               </div>
             )}
           </div>

@@ -12,7 +12,7 @@ export default function ClientEntrance() {
       </Link>
       <section className="entry-panel">
         <div className="entry-title">
-          <small>Private client portal</small>
+          <small>Private client portal · Step 1</small>
           <h1>Back to your story.</h1>
         </div>
         <form
@@ -40,8 +40,8 @@ export default function ClientEntrance() {
             />
           </label>
           <p>
-            Use the original link we sent you. If your gallery has a code, we’ll
-            ask for it next.
+            Paste the full private link we sent you. If a code is required,
+            enter it on the next screen. No account needed.
           </p>
           {error && <p role="alert">{error}</p>}
           <button className="btn solid">Open my gallery →</button>

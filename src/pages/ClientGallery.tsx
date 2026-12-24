@@ -1,3 +1,4 @@
+import { SecretField } from "./Access";
 import { Wordmark } from "../Brand";
 import { request } from "../lib/api";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -33,6 +34,8 @@ export default function ClientGallery() {
           .then((data) => {
             if (data.locked) {
               setUnlocked(false);
+              lock(true);
+              setCode("");
               setG(null);
               setCodeErr("Please enter your current code.");
               return;
@@ -49,10 +52,14 @@ export default function ClientGallery() {
   }, [unlocked, slug, code]);
   const [notes, setNotes] = useState("");
   const [message, setMessage] = useState("");
+  const [busy, wait] = useState(false);
+  const [locked, lock] = useState(false);
   async function openGallery(password: string) {
     try {
+      wait(true);
       const data = await request("portal", { slug, code: password });
       if (data.locked) {
+        lock(true);
         setCodeErr(password ? "Incorrect code" : "Enter your gallery code");
         return;
       }
@@ -71,7 +78,10 @@ export default function ClientGallery() {
       setPhotos(data.photos);
       setUnlocked(true);
     } catch (e) {
+      lock(false);
       setCodeErr(String(e));
+    } finally {
+      wait(false);
     }
   }
   useEffect(() => {
@@ -99,32 +109,51 @@ export default function ClientGallery() {
 
   if (!g || !unlocked)
     return (
-      <div className="gate">
-        <form
-          className="card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void openGallery(code);
-          }}
-        >
-          <h1 className="serif">
-            <Wordmark />
-          </h1>
-          <Link to="/client">Client portal</Link>
-          <p>{codeErr || "Opening your gallery…"}</p>
-          {codeErr && (
-            <>
-              <input
-                type="password"
-                aria-label="Access code"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-              <button className="btn solid">Enter gallery</button>
-            </>
-          )}
-        </form>
-      </div>
+      <main className="app entry">
+        <Link className="brand" to="/">
+          <Wordmark />
+        </Link>
+        <section className="entry-panel">
+          <div className="entry-title">
+            <small>Private client portal</small>
+            <h1>{locked ? "Your gallery awaits." : "Your gallery"}</h1>
+          </div>
+          <form
+            className="paper"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!busy) void openGallery(locked ? code : "");
+            }}
+          >
+            <p role="status">{codeErr || "Opening your gallery…"}</p>
+            {locked && (
+              <>
+                <SecretField
+                  label="Access code"
+                  auto="off"
+                  value={code}
+                  change={setCode}
+                />
+                <p>
+                  Use the code your photographer shared with you. No account
+                  needed.
+                </p>
+              </>
+            )}
+            {codeErr && (
+              <button className="btn solid" disabled={busy}>
+                {busy ? "Checking…" : locked ? "Enter gallery" : "Try again"}
+              </button>
+            )}
+            <div className="entry-links">
+              <Link to="/client">Use another gallery link</Link>
+              <a href="mailto:huemanstory2181@gmail.com?subject=Gallery%20access">
+                Ask Hueman for help
+              </a>
+            </div>
+          </form>
+        </section>
+      </main>
     );
   const allow = g.allow_downloads;
   const wmOn = g.watermark_enabled && !!g.watermark_url;

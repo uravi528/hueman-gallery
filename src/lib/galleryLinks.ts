@@ -5,9 +5,9 @@ export const originalShowcase = originalOrigin + "/p/" + graduation;
 // Never forward a private link or access code to an arbitrary host.
 export function clientDestination(input: string) {
   const value = input.trim();
-  const path = /^[a-zA-Z0-9_-]+$/.test(value) ? "/g/" + value : value;
+  if (!value.includes("/g/")) return null;
   try {
-    const url = new URL(path, window.location.origin);
+    const url = new URL(value, window.location.origin);
     if (
       ![originalOrigin, window.location.origin].includes(url.origin) ||
       url.username ||
