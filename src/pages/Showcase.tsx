@@ -99,7 +99,7 @@ export default function Showcase() {
         </p>
         <p className="sc-foot-sub">Photography and film by Hetu & Uravi</p>
         <Link className="sc-foot-link" to="/showcase">
-          See more of our work →
+          See more of our work
         </Link>
         <ContactLinks />
       </footer>

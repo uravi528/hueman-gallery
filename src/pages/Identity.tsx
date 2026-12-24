@@ -43,27 +43,52 @@ export function Masthead() {
   );
 }
 
-export function NameStory() {
+export function NameStory({ images }: { images: string[] }) {
   const [focus, set] = useState(2);
   return (
     <section className={"origin tone" + focus}>
-      <small>Inside our name</small>
-      <div className="letters" aria-label="The meaning of Hueman">
-        {["H", "U", "Hue"].map((word, i) => (
-          <button key={word} aria-pressed={focus === i} onClick={() => set(i)}>
-            {word}
-          </button>
-        ))}
+      {images.length > 0 && (
+        <div className="proofs" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <img
+              loading="lazy"
+              className={i === focus ? "picked" : ""}
+              key={i}
+              src={images[i === 2 ? 0 : (i + 1) % images.length]}
+              alt=""
+            />
+          ))}
+        </div>
+      )}
+      <div>
+        <small>Inside our name &nbsp; / &nbsp; 0{focus + 1}</small>
+        <div className="letters" aria-label="The meaning of Hueman">
+          {["H", "U", "Hue"].map((word, i) => (
+            <button
+              key={word}
+              aria-label={word}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") set(i);
+              }}
+              aria-pressed={focus === i}
+              onClick={() => set(i)}
+            >
+              {"hue"[i]}
+            </button>
+          ))}
+          <span>man.</span>
+        </div>
+        <p aria-live="polite" key={focus}>
+          {
+            [
+              "H is for Hetu.",
+              "U is for Uravi.",
+              "Hue is the colour that takes you back. A purple gown, a red apple, the green of June.",
+            ][focus]
+          }
+        </p>
+        <small>Tap h, u or e</small>
       </div>
-      <p aria-live="polite" key={focus}>
-        {
-          [
-            "H is for Hetu.",
-            "U is for Uravi.",
-            "Hue is the colour we see in your story.",
-          ][focus]
-        }
-      </p>
     </section>
   );
 }
@@ -139,7 +164,7 @@ export function Opening({
           <div className="caption">
             <small>{body}</small>
             <h1>{title}</h1>
-            <a href="#work">Explore stories ↓</a>
+            <a href="#work">Explore stories</a>
           </div>
           {images.length > 1 && (
             <div className="advance">
@@ -147,13 +172,13 @@ export function Opening({
                 {playing ? "Pause" : "Play"}
               </button>
               <button aria-label="Previous photograph" onClick={() => move(-1)}>
-                ←
+                Prev
               </button>
               <span aria-live="polite">
                 {slide + 1} / {images.length}
               </span>
               <button aria-label="Next photograph" onClick={() => move(1)}>
-                →
+                Next
               </button>
             </div>
           )}

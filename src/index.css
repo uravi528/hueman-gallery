@@ -555,3 +555,54 @@ html[data-theme=dark] body:has(.journal) .switch::before{content:'☀'}
 .cinema .opening{min-height:calc(100svh - 84px)}
 .cinema .advance{bottom:20px}
 @media(max-width:380px){.mast{gap:6px}.mast .signature{font-size:22px}}
+
+/* The olive e carries through from the masthead to the interactive prints. */
+.wordmark,.origin .letters,.origin .letters button{font-family:"DM Sans",sans-serif;font-weight:900;letter-spacing:-.085em;font-style:normal}
+.wordmark span{color:#758b46}
+[data-theme=dark] .wordmark span{color:#aac47a}
+.mast .signature{font-size:clamp(26px,4vw,46px);line-height:1}
+.journal .advance button{font-size:14px;padding:.6rem}
+.journal .origin{display:flex;justify-content:space-evenly;align-items:center;gap:6vw;text-align:left;color:#fff9ec;min-height:54vh}
+.origin.tone0{--wash:#7a3023}.origin.tone1{--wash:#35324c}.origin.tone2{--wash:#22271d}
+.origin>div:last-child{width:min(39vw,600px)}
+.origin .letters{justify-content:start;gap:0;font-size:min(10vw,154px);line-height:1;margin:2rem 0}
+.origin .letters button{font-size:inherit;line-height:inherit;margin:0;padding:0;color:inherit}
+.origin .letters button[aria-pressed=true]{color:#b7ce74;transform:translateY(-.09em)}
+.tone0 .letters button[aria-pressed=true]{color:#ffb387}
+.tone1 .letters button[aria-pressed=true]{color:#c6b5ff}
+.origin small{font-size:11px;letter-spacing:.18em}
+.origin p{min-height:4em;line-height:1.23}
+.proofs{width:30%;position:relative;aspect-ratio:4/5}
+.proofs img{width:100%;height:100%;object-fit:cover;border:.7vw solid #faf5ec;position:absolute;inset:0;transform:rotate(-10deg) translate(-10%,0);box-shadow:0 8px 28px #0004;transition:transform .6s}
+.proofs img:nth-child(2){transform:rotate(10deg) translate(10%,0)}
+.proofs img:nth-child(3){transform:rotate(-4deg)}
+.proofs img.picked{z-index:1;transform:rotate(2deg) translateY(-4%) scale(1.04)}
+.frame:not(.exposed),.spreads a:not(:has(img)){background:#252b20;color:#faf5ec;padding:6vw;min-height:unset}
+.spreads a:not(:has(img)){align-self:center;transform:rotate(-1deg)}
+.spreads a:not(:has(img)) h2{font-style:italic;color:#dce6ae}
+.journal .inquiry{max-width:920px}
+.inquiry h1{font:400 clamp(44px,7vw,84px)/1 var(--display);letter-spacing:-.045em;margin:.4em 0}
+.inquiry fieldset{border:0;border-top:1px solid var(--line);padding:1rem 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 2rem;margin:2rem 0;min-width:0}
+.inquiry legend{padding-right:1rem;font:italic 30px var(--display)}
+.inquiry label{margin:0;min-width:0;align-self:end}
+.inquiry .wide{grid-column:1/-1}
+.inquiry :is(input,select,textarea){margin-top:.4rem;min-width:0}
+.inquiry :is(input,select,textarea):focus-visible{outline:2px solid #85995b;outline-offset:2px}
+.inquiry textarea{min-height:6rem}
+@media(max-width:700px){
+.inquiry fieldset{grid-template-columns:minmax(0,1fr)}
+.journal .origin{flex-direction:column;padding:4rem 7vw 2rem;gap:3rem}
+.origin>div:last-child{width:100%}
+.origin .letters{font-size:21vw;margin:1rem 0}
+.proofs{width:62%}.proofs img{border-width:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+:is(.app button,.app a,.gcard,.chapter summary){transition:translate .28s,scale .25s,background-color .35s,color .3s,box-shadow .35s}
+@media(hover:hover){
+:is(.btn,.choices button,.mast a,.journal .paper a,.gcard,.chapter summary,.advance button,.spreads a,.view-mode):hover{translate:0 -4px}
+.btn:hover,.gcard:hover{box-shadow:0 9px 20px #160e0726}
+.mast a:hover,.chapter summary:hover{color:#839950}
+}
+.app :is(button,a,summary):active{scale:.965;translate:0 1px}
+}
+@media(prefers-reduced-motion:reduce){.proofs img,.origin,.letters button{transition:none}}

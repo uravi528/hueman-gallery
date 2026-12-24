@@ -412,7 +412,6 @@ export default function Studio({ session }: { session: Session }) {
                         : tab === 7
                           ? "Edit shoot plan"
                           : "Open gallery"}{" "}
-                      ↗
                     </Link>
                   </>
                 ) : (
@@ -437,7 +436,7 @@ export default function Studio({ session }: { session: Session }) {
                     <h3>
                       {r.name} · {r.email}
                     </h3>
-                    <p>{r.message}</p>
+                    <p style={{ whiteSpace: "pre-wrap" }}>{r.message}</p>
                     <select
                       aria-label="Request status"
                       value={r.status}

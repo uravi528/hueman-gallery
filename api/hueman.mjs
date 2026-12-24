@@ -1,6 +1,48 @@
 import { createClient } from "@supabase/supabase-js";
 import { createHash } from "node:crypto";
 
+import { readFileSync } from "node:fs";
+const graduation = "himanee-graduation-nntigj";
+async function selection(db, pages) {
+  if (process.env.VERCEL_ENV !== "preview") return null;
+  const [cover, ...images] = JSON.parse(readFileSync("selection.json", "utf8"));
+  if (!images.length) return null;
+  const stories =
+    pages ??
+    (await result(
+      db
+        .from("pages")
+        .select("slug,showcase")
+        .eq("slug", "himanee")
+        .eq("published", true),
+    ));
+  if (
+    !stories.some(
+      (p) => p.slug === "himanee" && (!p.showcase || p.showcase === graduation),
+    )
+  )
+    return null;
+  if (
+    await result(
+      db
+        .from("galleries")
+        .select("id")
+        .eq("public_slug", graduation)
+        .maybeSingle(),
+    )
+  )
+    return null;
+  const photos = images.map((_, id) => ({ id, thumb_path: "print-" + id }));
+  return {
+    g: {
+      public_slug: graduation,
+      title: "Himanee’s graduation",
+      cover_path: "print-" + images.indexOf(cover),
+    },
+    photos,
+    urls: Object.fromEntries(images.map((url, i) => ["print-" + i, url])),
+  };
+}
 async function result(query) {
   const { data, error } = await query;
   if (error) throw error;
@@ -142,6 +184,19 @@ export default async function handler(req, res) {
         ...galleries.map((g) => g.cover_path),
         ...pages.map((p) => p.film).filter((p) => p?.startsWith("films/")),
       ]);
+      const archive =
+        !galleries.some((g) => g.public_slug === graduation) &&
+        (await selection(db, pages));
+      if (archive) {
+        galleries.push(archive.g);
+        Object.assign(urls, archive.urls);
+        frames.push(
+          ...archive.photos.map((p) => ({
+            slug: graduation,
+            path: p.thumb_path,
+          })),
+        );
+      }
       return res.json({
         pages,
         galleries,
@@ -176,6 +231,10 @@ export default async function handler(req, res) {
             .eq("slug", slug)
             .maybeSingle(),
     );
+    if (!g && preview && slug === graduation) {
+      const archive = await selection(db);
+      if (archive) return res.json(archive);
+    }
     if (!g) return fail(404, "Gallery unavailable");
     if (!preview) {
       if (code && !(await limit("gate:" + g.id, 30))) return busy();

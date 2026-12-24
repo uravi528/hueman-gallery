@@ -44,13 +44,13 @@ export default function ClientEntrance() {
             enter it on the next screen. No account needed.
           </p>
           {error && <p role="alert">{error}</p>}
-          <button className="btn solid">Open my gallery →</button>
+          <button className="btn solid">Open my gallery</button>
           <p>
             Lost your link? <Email />
           </p>
         </form>
       </section>
-      <Link to="/studio">Photographer Studio ↗</Link>
+      <Link to="/studio">Photographer Studio</Link>
     </main>
   );
 }

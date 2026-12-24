@@ -87,7 +87,7 @@ export function Letter({ gallery: g }: { gallery: Gallery }) {
         <p>{signature}</p>
       </div>
       <button className="btn" onClick={download}>
-        Download letter ↓
+        Download letter
       </button>
       <span role="status">{error}</span>
     </details>

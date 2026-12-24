@@ -1,10 +1,11 @@
+import "@fontsource/dm-sans/latin-900.css";
 const instagram = "https://www.instagram.com/hueman.story/";
 const email = "huemanstory2181@gmail.com";
 
 export function Wordmark() {
   return (
     <span className="wordmark">
-      hueman<span className="dot">.</span>
+      hu<span>e</span>man.
     </span>
   );
 }
@@ -12,7 +13,7 @@ export function Wordmark() {
 export function Reels() {
   return (
     <a href={instagram + "reels/"} target="_blank" rel="noopener noreferrer">
-      Films on Instagram ↗
+      Films on Instagram
     </a>
   );
 }

@@ -264,7 +264,7 @@ export default function GalleryEditor() {
             className="btn"
             onClick={() => window.open(privateLink(), "_blank")}
           >
-            Preview as client ↗
+            Preview as client
           </button>
         </div>
       </header>
@@ -626,7 +626,7 @@ export default function GalleryEditor() {
                         )
                       }
                     >
-                      View your public portfolio ↗
+                      View your public portfolio
                     </button>
                   </div>
                 </>

@@ -213,7 +213,7 @@ export default function Dashboard({ session }: { session: Session }) {
           />
 
           <Link className="btn" to="/client">
-            Client portal ↗
+            Client portal
           </Link>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -249,7 +249,7 @@ export default function Dashboard({ session }: { session: Session }) {
                 <div className="quick">
                   <Link to={"/manage/" + g.id}>Edit</Link>
                   <Link to={"/g/" + g.slug} target="_blank" rel="noreferrer">
-                    Client view ↗
+                    Client view
                   </Link>
                   <button
                     onClick={async () => {
@@ -260,7 +260,7 @@ export default function Dashboard({ session }: { session: Session }) {
                         alert("Private link copied");
                       } catch {
                         alert(
-                          "Copy the private link from Edit → Sharing & access",
+                          "Copy the private link from Edit / Sharing & access",
                         );
                       }
                     }}

@@ -26,7 +26,7 @@ type Site = {
 };
 export const sections = ["home", "about", "mission", "experience"];
 
-function Booking({ slots }: Pick<Site, "slots">) {
+function Booking({ slots, readOnly }: Pick<Site, "slots" | "readOnly">) {
   const [day, choose] = useState("");
   const [time, setTime] = useState("");
   const [status, show] = useState("");
@@ -35,14 +35,44 @@ function Booking({ slots }: Pick<Site, "slots">) {
   const days = [...new Set(dates.map((d) => d.toDateString()))];
   return (
     <form
-      className="paper"
+      className="paper inquiry"
       onSubmit={async (e) => {
         e.preventDefault();
         const form = e.currentTarget;
         setBusy(true);
         try {
+          const fields = new FormData(form);
+          const name = String(fields.get("name")),
+            email = String(fields.get("email"));
+          const message = [
+            fields.get("message"),
+            ...[
+              "Phone",
+              "Contact preference",
+              "Photography",
+              "Format",
+              "Location",
+              "Date",
+              "Time",
+              "Vision",
+              "Referral",
+            ].map((key) =>
+              fields.get(key) ? key + " · " + fields.get(key) : "",
+            ),
+          ]
+            .filter(Boolean)
+            .join("\n");
+          if (readOnly) {
+            window.location.href =
+              "mailto:huemanstory2181@gmail.com?subject=Hueman%20inquiry&body=" +
+              encodeURIComponent([name, email, message].join("\n"));
+            show("Send the draft in your email app to complete your inquiry.");
+            return;
+          }
           await request("inquire", {
-            ...Object.fromEntries(new FormData(form)),
+            name,
+            email,
+            message,
             starts: time || null,
           });
           show(
@@ -60,14 +90,126 @@ function Booking({ slots }: Pick<Site, "slots">) {
         }
       }}
     >
-      <h2 className="serif">Plan a shoot</h2>
+      <small>INQUIRIES &amp; BOOKINGS</small>
+      <h1>What brings you here?</h1>
+      <p>
+        Tell us a little about yourself and the people you’d love in the frame.
+        If you’re still working out dates, leave them open.
+      </p>
       <p>
         Prefer email? <Email />
       </p>
-      <p>
-        Send a general inquiry or request an available time in{" "}
-        {Intl.DateTimeFormat().resolvedOptions().timeZone}.
-      </p>
+      <fieldset>
+        <legend>01 &nbsp; Getting in touch</legend>
+        <label>
+          Your name
+          <input autoComplete="name" required name="name" maxLength={150} />
+        </label>
+        <label>
+          Email
+          <input
+            autoComplete="email"
+            required
+            type="email"
+            name="email"
+            maxLength={254}
+          />
+        </label>
+        <label>
+          Phone number
+          <input autoComplete="tel" type="tel" name="Phone" maxLength={32} />
+        </label>
+        <label>
+          How should we reach you?
+          <select name="Contact preference">
+            <option>Email</option>
+            <option>Text</option>
+            <option>Call</option>
+          </select>
+        </label>
+        <label className="wide">
+          How did you hear about Hueman?
+          <input
+            name="Referral"
+            maxLength={100}
+            placeholder="A friend, Instagram, an event…"
+          />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>02 &nbsp; Your story</legend>
+        <label>
+          What are we photographing?
+          <select name="Photography">
+            <option value="">Still deciding</option>
+            <option>Graduation</option>
+            <option>Brand story</option>
+            <option>Portraits</option>
+            <option>Couple or family</option>
+            <option>Wedding or event</option>
+            <option>Something else</option>
+          </select>
+        </label>
+        <label>
+          What would you like to take home?
+          <select name="Format">
+            <option>Photographs</option>
+            <option>Interview film</option>
+            <option>Both</option>
+            <option>Still deciding</option>
+          </select>
+        </label>
+        <label className="wide">
+          Who’s involved, and why does this moment matter to you?
+          <textarea required name="message" maxLength={1200} />
+        </label>
+        <label className="wide">
+          What’s your vision?
+          <textarea
+            name="Vision"
+            maxLength={850}
+            placeholder="A feeling, a colour, a shot you’d love, or a link to a mood board…"
+          />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>03 &nbsp; A place and a time</legend>
+        <label className="wide">
+          Where do you picture this happening?
+          <input name="Location" maxLength={150} />
+        </label>
+        {!time && (
+          <>
+            <label>
+              Preferred date
+              <input
+                name="Date"
+                type="date"
+                min={new Date(
+                  Date.now() - new Date().getTimezoneOffset() * 60000,
+                )
+                  .toISOString()
+                  .slice(0, 10)}
+              />
+            </label>
+            <label>
+              Ideal time or flexibility
+              <input
+                name="Time"
+                maxLength={100}
+                placeholder="Around 5 pm, weekends…"
+              />
+            </label>
+          </>
+        )}
+      </fieldset>
+      {!!slots.length && (
+        <p>
+          Or request an opening in{" "}
+          {Intl.DateTimeFormat().resolvedOptions().timeZone}. Selecting a slot
+          replaces your preferred date and time.
+        </p>
+      )}
       {days.length > 0 && (
         <>
           <label>
@@ -124,20 +266,12 @@ function Booking({ slots }: Pick<Site, "slots">) {
           </div>
         </>
       )}
-      <label>
-        Name
-        <input required name="name" maxLength={150} />
-      </label>
-      <label>
-        Email
-        <input required type="email" name="email" maxLength={254} />
-      </label>
-      <label>
-        What would you like to photograph?
-        <textarea required name="message" maxLength={3000} />
-      </label>
       <button className="btn solid" disabled={busy}>
-        {time ? "Request booking" : "Send inquiry"}
+        {readOnly
+          ? "Open email draft"
+          : time
+            ? "Request booking"
+            : "Send inquiry"}
       </button>
       <p role="status">{status}</p>
     </form>
@@ -279,15 +413,7 @@ export default function ShowcaseIndex() {
       <Masthead />
       <main key={pathname} className="flow">
         {pathname === "/book" ? (
-          site.readOnly ? (
-            <article className="paper">
-              <h1>Tell us your story</h1>
-              <p>Bookings in this preview are by email.</p>
-              <Email />
-            </article>
-          ) : (
-            <Booking slots={site.slots} />
-          )
+          <Booking slots={site.slots} readOnly={site.readOnly} />
         ) : (
           <>
             {portfolio ? (
@@ -318,12 +444,12 @@ export default function ShowcaseIndex() {
                   ) : (
                     page.film?.startsWith("https://") && (
                       <a href={page.film} target="_blank" rel="noreferrer">
-                        Watch the film ↗
+                        Watch the film
                       </a>
                     )
                   )}
                   {gallery(page) && (
-                    <Link to={"/p/" + page.showcase}>View photographs →</Link>
+                    <Link to={"/p/" + page.showcase}>View photographs</Link>
                   )}
                 </article>
                 {slug !== "home" && gallery(page) && (
@@ -343,7 +469,7 @@ export default function ShowcaseIndex() {
                       {cover(p) && <img src={cover(p)} alt="" />}
                       <small>STORY / {String(i + 1).padStart(2, "0")}</small>
                       <h2 className="serif">{p.title}</h2>
-                      <p>{p.body.slice(0, 135)} →</p>
+                      <p>{p.body.slice(0, 135)}</p>
                     </Link>
                   ))}
                 </section>
@@ -379,12 +505,12 @@ export default function ShowcaseIndex() {
             )}
             {(home || slug === "about") && about && (
               <>
-                <NameStory />
+                <NameStory images={frames} />
                 {home && (
                   <article className="paper">
                     <small>Behind Hueman</small>
                     <h2 className="serif">
-                      <Link to="/stories/about">{about.title} ↗</Link>
+                      <Link to="/stories/about">{about.title}</Link>
                     </h2>
                     <p>{about.body}</p>
                   </article>
@@ -396,7 +522,7 @@ export default function ShowcaseIndex() {
                         {cover(b) && (
                           <img loading="lazy" src={cover(b)} alt="" />
                         )}
-                        <h2 className="serif">{b.title} ↗</h2>
+                        <h2 className="serif">{b.title}</h2>
                         <p>{b.body}</p>
                       </Link>
                     ))}
@@ -416,7 +542,7 @@ export default function ShowcaseIndex() {
                   <details className="paper chapter" key={p.slug}>
                     <summary>{p.title}</summary>
                     <p>{p.body}</p>
-                    <Link to={"/stories/" + p.slug}>Read more ↗</Link>
+                    <Link to={"/stories/" + p.slug}>Read more</Link>
                   </details>
                 ))}
           </>
@@ -424,7 +550,7 @@ export default function ShowcaseIndex() {
       </main>
       <footer className="end">
         <small>Hetu &amp; Uravi</small>
-        <Link to="/book">Tell us your story ↗</Link>
+        <Link to="/book">Tell us your story</Link>
         <div>
           <Link to="/showcase">Stories</Link>
           <Link to="/stories/about">About us</Link>
@@ -440,7 +566,7 @@ export default function ShowcaseIndex() {
               })
             }
           >
-            Top ↑
+            Top
           </button>
         </div>
         <ContactLinks />

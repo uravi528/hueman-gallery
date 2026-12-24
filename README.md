@@ -53,3 +53,11 @@ Downloads keep original file bytes. Large ZIP archives stream to disk on browser
 3. Upload the logo and watermark in Branding. Enable watermarking in Sharing & access. Upload photos, select the cover and star public previews. The cover becomes public too when you enable Public sneak peek.
 4. Copy the private link from Sharing & access and send it privately. Send the code separately. Clients can open the link directly or paste it into `/client`, then enter their code if prompted. They do not need Studio accounts.
 5. Codes cannot be retrieved. Replace a forgotten code in Sharing & access. Removing a code makes the gallery accessible to anyone with the private link. Previously issued signed URLs can remain valid for up to 30 minutes.
+
+### Missing photographs on a new staging project
+
+An empty staging database does not contain existing galleries. On Vercel Preview, the npm prebuild step checks the published Himanee sneak peek with Chromium (Node 24 recommended). It records public thumbnail URLs only in an ignored build file. The API uses them only for the published Himanee story without a replacement gallery. The private portal still requires the actual gallery records and storage. Check build logs for the number of photographs. Rebuild after changing the published selection and remove old previews if access needs to be revoked. The bridge stops working when the original storage is private. Production uses its own database and signed URLs. Link each published selection in Studio under Website.
+
+### Studio invitation trouble
+
+A sign-in link cannot create staff accounts. Check Authentication → Users in the project matching the Preview URL variable. If necessary, create the photographer there with a strong password and confirm their identity. Grant the verified UUID the role in step 4 and log in again. Keep public signups off. Password sign-in works without configuring email delivery. Additional inquiry answers appear in the existing Studio message, with no schema change.

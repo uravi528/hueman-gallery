@@ -38,7 +38,13 @@ export default function Login() {
     });
     setBusy(false);
     setMsg(
-      error ? error.message : "Check your inbox — we sent you a sign-in link.",
+      error
+        ? /signups? not allowed|signup_disabled/i.test(
+            error.message + " " + error.code,
+          )
+          ? "This Studio needs an invitation first. Check your email address or ask the owner to add you in Supabase Authentication for this site."
+          : error.message
+        : "Check your inbox for your sign-in link.",
     );
   }
 
@@ -121,7 +127,7 @@ export default function Login() {
           )}
           <p role="status">{msg}</p>
           <div className="entry-links">
-            <Link to="/client">Client portal →</Link>
+            <Link to="/client">Client portal</Link>
           </div>
         </form>
       </section>

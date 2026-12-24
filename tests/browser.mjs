@@ -142,8 +142,14 @@ try {
   await page.fill("[name=name]", "Test");
   await page.fill("[name=email]", "user@example.org");
   await page.fill("[name=message]", "Graduation");
+  await page.fill("[name=Phone]", "212 555 0100");
+  await page.fill("[name=Vision]", "Golden hour with my family");
+  await page.fill("[name=Referral]", "Instagram");
   await page.getByText("Request booking").click();
   await page.getByText(/Request received/).waitFor();
+  assert.match(inquiry.message, /212 555 0100/);
+  assert.match(inquiry.message, /Golden hour with my family/);
+  assert.match(inquiry.message, /Instagram/);
   assert.equal(Date.parse(inquiry.starts), Date.parse(start));
   await page.locator(".mast > a[href='/client']").click();
   const link = page.getByLabel("Private gallery link");
@@ -160,7 +166,7 @@ try {
   await page.getByText("Enter gallery").click();
   await page.getByText("A letter from Hetu & Uravi").click();
   const download = page.waitForEvent("download");
-  await page.getByText("Download letter ↓").click();
+  await page.getByText("Download letter").click();
   assert.equal((await download).suggestedFilename(), "hueman-letter.png");
   await page.getByText("Leave us a note").click();
   await page.fill("[name=feedback]", "Just for you");
@@ -293,7 +299,7 @@ try {
     "/manage/gallery1",
   );
   assert.equal(
-    await page.getByText("Client view ↗").getAttribute("href"),
+    await page.getByText("Client view").getAttribute("href"),
     "/g/test",
   );
   await page.getByText("Edit", { exact: true }).click();
