@@ -1,3 +1,4 @@
+import { TaskList, type Desk } from "./Desk";
 import { useState, useEffect } from "react";
 import { supabase as db } from "../lib/supabase";
 export type Inquiry = {
@@ -24,7 +25,7 @@ export const dayOf = (r: Inquiry) =>
       "";
 const clock = (s: string) =>
   new Date(s).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-export function Calendar() {
+export function Calendar({ desk }: { desk: Desk }) {
   const [requests, set] = useState<Inquiry[]>([]);
   const [slots, times] = useState<Slot[]>([]);
   const [day, pick] = useState(dateKey(new Date()));
@@ -140,6 +141,9 @@ export function Calendar() {
           const key = dateKey(month(0, i + 1)),
             items = active.filter((r) => dayOf(r) === key),
             open = on(key).filter((t) => t.available).length;
+          const tasks = desk.tasks.filter(
+            (t) => !t.done && t.due === key,
+          ).length;
           return (
             <button
               key={key}
@@ -160,12 +164,20 @@ export function Calendar() {
                   </em>
                 )}
                 {open > 0 && <i />}
+                {tasks > 0 && (
+                  <b className="due-count" aria-label={tasks + " tasks"}>
+                    {tasks}
+                  </b>
+                )}
               </span>
             </button>
           );
         })}
       </div>
-      <p>Numbered dates have client requests. A dot marks an opening.</p>
+      <p>
+        Green counts are client requests, red counts are your tasks. A dot marks
+        an opening.
+      </p>
       <label>
         Jump to date{" "}
         <input
@@ -222,6 +234,7 @@ export function Calendar() {
           <button className="btn">Publish opening</button>
         </form>
       </details>
+      <TaskList desk={desk} day={day} />
       <h2>Flexible requests</h2>
       {active.filter((r) => !dayOf(r)).map(card)}
       {!active.some((r) => !dayOf(r)) && <p>No undated requests.</p>}

@@ -24,7 +24,14 @@ const editions: Record<string, [string, string]> = {
     "Hunter College · June 2026\n\nA purple gown against the green of the trees. A red apple on a graduation cap. And in between the portraits, a phone call that made Himanee smile.",
   ],
 };
+const shared =
+  "We’re Hetu and Uravi. We started out taking pictures of our friends. What we both wanted to keep was that look you give a friend just before you start laughing. The kind of picture you can almost hear.\n\nThat’s how Hueman began. H for Hetu, U for Uravi, and hue for the colour that brings a memory back. Now we bring a question to every shoot. What led you here? We record your answer and cut it into a short film, so the voice telling your story is yours.";
 export function brand(p: Page): Page {
+  if (
+    p.slug === "about" &&
+    [editions.about[0], editions.about[1]].includes(p.body)
+  )
+    return { ...p, body: shared };
   const edition = editions[p.slug];
   const legacy =
     (p.slug === "about" &&
@@ -32,7 +39,7 @@ export function brand(p: Page): Page {
         "We are MIXOFUS, the photographers behind Hueman. We make portraits with people, giving them room to move, pause and find a gesture that feels like their own.") ||
     (p.slug === "home" && p.body === "Photography and film by MIXOFUS");
   if (edition && (legacy || p.body === edition[0]))
-    return { ...p, body: edition[1] };
+    return { ...p, body: p.slug === "about" ? shared : edition[1] };
   if (p.slug === "urav" && p.title === "Urav") return { ...p, title: "Uravi" };
   return p;
 }
@@ -51,7 +58,20 @@ export function editablePages(rows: Page[]) {
   return pages;
 }
 
-export function previewPages(){
- const titles:Record<string,string>={home:"The Human Experience",about:"About us",mission:"Our mission",experience:"The Human Experience",himanee:"Himanee’s graduation"}
- return Object.entries(titles).map(([slug,title])=>({slug,title,body:editions[slug][1],showcase:"",film:"",published:true}))
+export function previewPages() {
+  const titles: Record<string, string> = {
+    home: "The Human Experience",
+    about: "About us",
+    mission: "Our mission",
+    experience: "The Human Experience",
+    himanee: "Himanee’s graduation",
+  };
+  return Object.entries(titles).map(([slug, title]) => ({
+    slug,
+    title,
+    body: editions[slug][1],
+    showcase: "",
+    film: "",
+    published: true,
+  }));
 }

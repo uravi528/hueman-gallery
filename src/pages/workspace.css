@@ -494,3 +494,11 @@ body:has(.app:is(.workspace, .atelier)) .switch {
     min-height: 360px;
   }
 }
+.workspace .days b.due-count{background:#912e24;color:white}
+.workspace .tasks{margin:24px 0;padding:22px;background:var(--surface)}
+.workspace .tasks form,.workspace .tasks label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0}
+.workspace .tasks label{border-top:1px solid var(--line)}
+.tasks label span,.tasks [name=task]{flex:1 1 160px;overflow-wrap:anywhere}
+.tasks label:has(:checked) span{text-decoration:line-through;color:var(--muted)}
+.tasks input:not([type=checkbox]){padding:11px;min-width:0;border:1px solid var(--line);background:var(--bg);color:inherit;border-radius:4px}
+.desk-portrait{display:block;width:min(320px,100%);height:auto}

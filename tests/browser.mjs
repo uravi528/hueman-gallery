@@ -118,11 +118,17 @@ try {
     await page.locator(".caption small").textContent(),
     "Documentary photography & interview films by Hetu and Uravi",
   );
-  assert.equal(await page.locator(".bios a").count(), 2);
+  assert.equal(await page.locator(".bios a").count(), 0);
+  assert.equal(await page.getByText("Our own introduction").count(), 0);
   assert.equal(await page.locator("#work a").count(), 1);
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("dialog").getByText("Who we are").click();
   await page.getByText("Our own introduction").waitFor();
+  assert.equal(await page.locator(".bios a").count(), 2);
+  await page.locator(".bios a").first().click();
+  await page.getByText("Hetu's story").waitFor();
+  await page.goBack();
+
   await page.getByRole("button", { name: "H", exact: true }).click();
   await page.getByText("H is for Hetu.").waitFor();
   await page.getByRole("button", { name: "U", exact: true }).click();
@@ -141,9 +147,8 @@ try {
     ),
   );
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByText("Explore contact sheet").click();
-  assert.equal(await page.locator(".contact-sheet img").count(), 2);
-  await page.getByText("Return to film").click();
+  assert.equal(await page.locator(".contact-sheet").count(), 0);
+  await page.getByRole("button", { name: "Next photograph" }).click();
   await page.locator(".switch").click();
   await page.getByText("Graduation").click();
   await page.getByText("Himanee", { exact: true }).waitFor();
@@ -320,6 +325,22 @@ try {
       },
     }),
   );
+  const tasks = [];
+  let bio;
+  await page.route("https://local-test.invalid/rest/v1/studio_seats**", (r) =>
+    r.fulfill({ json: [{ person: "hetu" }] }),
+  );
+  await page.route("https://local-test.invalid/rest/v1/studio_tasks**", (r) => {
+    if (r.request().method() === "POST")
+      tasks.push({ ...r.request().postDataJSON(), id: "todo", done: false });
+    if (r.request().method() === "PATCH")
+      Object.assign(tasks[0], r.request().postDataJSON());
+    return r.fulfill({ json: tasks });
+  });
+  await page.route("https://local-test.invalid/rest/v1/pages**", (r) => {
+    if (r.request().method() === "POST") bio = r.request().postDataJSON();
+    return r.fulfill({ json: bio ? [bio] : [] });
+  });
   await page.getByLabel("Studio email").fill("studio@example.org");
   await page.locator(".secret-field input").fill("local-only-test");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -375,10 +396,24 @@ try {
     page.getByRole("button", { name: "Menu", exact: true }).click();
   assert.equal(await page.getByText("Audit", { exact: true }).count(), 0);
   await menu();
+  await page.getByRole("button", { name: /Hetu’s workspace/ }).click();
+  await page.locator("textarea[name=body]").fill("A portrait in my own words.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(bio.slug, "hetu");
+  assert.equal(bio.body, "A portrait in my own words.");
+  await page.getByLabel("New task").fill("Edit film");
+  await page.getByLabel("Task date").fill("2099-05-12");
+  await page.getByText("Add task").click();
+  await page.getByText("Edit film").waitFor();
+  await menu();
   await page.getByRole("button", { name: "Calendar", exact: true }).click();
   await page.getByText("Leah", { exact: true }).waitFor();
   await page.getByLabel("Jump to date").fill("2099-05-12");
   await page.locator(".request strong").filter({ hasText: "Mira" }).waitFor();
+  await page.getByText("Edit film").click();
+  await page.getByText("Done", { exact: true }).waitFor();
+  assert.equal(tasks[0].done, true);
   await page.locator(".days button").first().click();
   await page.getByText("Aria", { exact: true }).waitFor();
   assert(

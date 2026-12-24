@@ -1,3 +1,5 @@
+import { useDesk, Personal, today } from "./Desk";
+import { processImage } from "../lib/image";
 import { Calendar } from "./Calendar";
 import ImportGallery from "./ImportGallery";
 import { Wordmark } from "../Brand";
@@ -10,6 +12,22 @@ import { sections, type Page } from "./ShowcaseIndex";
 import { Link } from "react-router-dom";
 
 function Editor({ page, reload }: { page?: Page; reload: () => void }) {
+  const [portrait, setPortrait] = useState(page?.portrait || "");
+  const [preview, display] = useState("");
+  useEffect(() => {
+    let active = true;
+    if (portrait)
+      db.storage
+        .from("photos")
+        .createSignedUrl(portrait, 1800)
+        .then(({ data }) => {
+          if (active) display(data?.signedUrl || "");
+        });
+    else display("");
+    return () => {
+      active = false;
+    };
+  }, [portrait]);
   const [body, setBody] = useState(page?.body || "");
   const [film, setFilm] = useState(page?.film || "");
   const [busy, setBusy] = useState(false);
@@ -23,7 +41,17 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
         const values = Object.fromEntries(new FormData(form));
         if (film && !film.startsWith("https://") && !film.startsWith("films/"))
           return show("Use an HTTPS film link");
-        const row = { ...values, published: !!values.published, film };
+        const row = {
+          ...values,
+          published: !!values.published,
+          film,
+          ...(page && people.includes(page.slug)
+            ? { portrait: portrait || null }
+            : {}),
+        };
+        for (const field of ["teaser", "hue", "invitation"] as const)
+          if (values[field] === "" && !(page && field in page))
+            delete (row as Record<string, unknown>)[field];
         setBusy(true);
         const { error } = await (page
           ? people.includes(page.slug)
@@ -70,6 +98,96 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
           </>
         )}
       </label>
+      {page?.slug === "home" ? (
+        <>
+          <label>
+            Inside our name · Hue
+            <textarea
+              name="hue"
+              maxLength={300}
+              defaultValue={
+                page.hue ??
+                "Hue is the colour that takes you back to the story behind each photograph."
+              }
+            />
+          </label>
+          <label>
+            Inquiry invitation
+            <input
+              name="invitation"
+              maxLength={100}
+              defaultValue={
+                page.invitation ?? "Would you like to tell your story?"
+              }
+            />
+          </label>
+        </>
+      ) : (
+        <label>
+          Short introduction for the preview card
+          <input
+            name="teaser"
+            maxLength={300}
+            defaultValue={
+              page?.teaser ??
+              (page?.slug === "about"
+                ? "We started by photographing friends. Then we started asking questions."
+                : "")
+            }
+          />
+        </label>
+      )}
+      {page && people.includes(page.slug) && (
+        <>
+          {preview && (
+            <img className="desk-portrait" src={preview} alt="Your portrait" />
+          )}
+          <label>
+            Portrait photo
+            <input
+              type="file"
+              accept="image/jpeg,image/webp,image/png"
+              disabled={busy}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setBusy(true);
+                show("Preparing portrait…");
+                try {
+                  const { thumbBlob } = await processImage(file, 1800, 0.91);
+                  const path =
+                    "portraits/" +
+                    page.slug +
+                    "/" +
+                    crypto.randomUUID() +
+                    ".jpg";
+                  const { error } = await db.storage
+                    .from("photos")
+                    .upload(path, thumbBlob, { contentType: "image/jpeg" });
+                  if (error) throw error;
+                  setPortrait(path);
+                  show("Portrait ready. Save your bio to attach it.");
+                } catch {
+                  show(
+                    "Portrait upload failed. Check your workspace and try a JPEG.",
+                  );
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          </label>
+          {portrait && (
+            <button
+              className="btn"
+              type="button"
+              onClick={() => setPortrait("")}
+            >
+              Detach portrait
+            </button>
+          )}
+        </>
+      )}
       <label>
         Public gallery slug (after /p/)
         <input
@@ -115,7 +233,7 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
       <button disabled={busy} className="btn solid">
         Save
       </button>{" "}
-      {message}
+      <span role="status">{message}</span>
     </form>
   );
 }
@@ -145,6 +263,10 @@ type Entry = {
   actor: string;
 };
 export default function Studio({ session }: { session: Session }) {
+  const desk = useDesk();
+  const due = desk.tasks.filter((t) => !t.done && t.due <= today()).length;
+  const name =
+    desk.seat === "hetu" ? "Hetu" : desk.seat === "urav" ? "Uravi" : "";
   const tabs = [
     "Galleries",
     "Website",
@@ -155,7 +277,7 @@ export default function Studio({ session }: { session: Session }) {
     "Clients",
     "Shoot planning",
     "Editing queue",
-    "Branding",
+    name ? name + "’s workspace" : "My workspace",
     "Stories & films",
     "Overview",
     "Settings",
@@ -173,8 +295,8 @@ export default function Studio({ session }: { session: Session }) {
   async function load() {
     if (current.current !== tab) return;
     show("");
-    if (!tab || [2, 4, 12].includes(tab)) return;
-    if ([6, 7, 8, 9, 11].includes(tab)) {
+    if (!tab || [2, 4, 12].includes(tab) || (tab === 9 && !desk.seat)) return;
+    if ([6, 7, 8, 11].includes(tab)) {
       const { data, error } = await db
         .from("galleries")
         .select("id,title,location,shoot_date,progress,client_name,plan")
@@ -184,7 +306,7 @@ export default function Studio({ session }: { session: Session }) {
       setRows(data as Entry[]);
       return;
     }
-    if (tab === 1 || tab === 10) {
+    if ([1, 9, 10].includes(tab)) {
       const { data } = await db
         .from("galleries")
         .select("public_slug,title")
@@ -193,13 +315,13 @@ export default function Studio({ session }: { session: Session }) {
     }
     const { data, error } = await db
       .from(
-        tab === 10
+        [9, 10].includes(tab)
           ? "pages"
           : ["", "pages", "slots", "inquiries", "", "gallery_feedback"][tab],
       )
       .select(tab === 5 ? "*,galleries(title)" : "*")
       .order(
-        tab === 10
+        [9, 10].includes(tab)
           ? "slug"
           : ["", "slug", "starts", "created_at", "at", "created_at"][tab],
         {
@@ -208,13 +330,13 @@ export default function Studio({ session }: { session: Session }) {
       );
     if (current.current !== tab) return;
     if (error) return show(error.message);
-    if (tab === 1 || tab === 10)
+    if ([1, 9, 10].includes(tab))
       setPages(editablePages(data as unknown as Page[]));
     else setRows(data as unknown as Entry[]);
   }
   useEffect(() => {
     void load();
-  }, [tab]);
+  }, [tab, desk.seat]);
   function done({ error }: { error: { message: string } | null }) {
     if (error) show(error.message);
     else void load();
@@ -232,7 +354,7 @@ export default function Studio({ session }: { session: Session }) {
         <Link className="serif" to="/">
           <Wordmark />
         </Link>
-        {[0, 4, 6, 2, 3, 7, 8, 5, 1, 10, 12].map((i) => (
+        {[9, 0, 4, 6, 2, 3, 7, 8, 5, 1, 10, 12].map((i) => (
           <button
             key={i}
             aria-pressed={tab === i}
@@ -240,10 +362,15 @@ export default function Studio({ session }: { session: Session }) {
               toggle(false);
               if (tab === i) return;
               setRows([]);
+              setPages([]);
               choose(i);
             }}
           >
             {tabs[i]}
+            {i === 9 && due > 0 && (
+              <span className="due-count"> · {due} due</span>
+            )}
+            {i === 3 && desk.pending > 0 && <span> · {desk.pending}</span>}
           </button>
         ))}
         <button onClick={() => db.auth.signOut()}>Sign out</button>
@@ -261,7 +388,7 @@ export default function Studio({ session }: { session: Session }) {
                 quotes can be published.
               </p>
             )}
-            {(tab === 1 || tab === 10) && (
+            {[1, 10].includes(tab) && (
               <>
                 <datalist id="published-galleries">
                   {options.map((g) => (
@@ -279,7 +406,7 @@ export default function Studio({ session }: { session: Session }) {
                 {pages
                   .filter((p) =>
                     tab === 1
-                      ? sections.includes(p.slug) || people.includes(p.slug)
+                      ? sections.includes(p.slug)
                       : !sections.includes(p.slug) && !people.includes(p.slug),
                   )
                   .map((p) => (
@@ -299,7 +426,23 @@ export default function Studio({ session }: { session: Session }) {
                   ))}
               </>
             )}
-            {tab === 2 && <Calendar />}
+            {tab === 9 && (
+              <Personal
+                desk={desk}
+                pages={pages}
+                go={(i) => {
+                  setRows([]);
+                  choose(i);
+                }}
+              >
+                {pages
+                  .filter((p) => p.slug === desk.seat)
+                  .map((p) => (
+                    <Editor page={p} key={p.slug} reload={load} />
+                  ))}
+              </Personal>
+            )}
+            {tab === 2 && <Calendar desk={desk} />}
             {tab === 4 && <ImportGallery owner={session.user.id} />}
             {tab === 12 && (
               <section className="paper">
@@ -341,7 +484,7 @@ export default function Studio({ session }: { session: Session }) {
                 </button>
               </section>
             )}
-            {tab >= 6 && tab <= 9 && !rows.length && (
+            {tab >= 6 && tab <= 8 && !rows.length && (
               <p>Create a gallery to get started.</p>
             )}
             {rows.map((r) => (

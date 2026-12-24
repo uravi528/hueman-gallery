@@ -49,7 +49,8 @@ insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
       file("studio") +
       file("letters") +
       file("planning") +
-      file("planning"),
+      file("planning") +
+      file("workspaces"),
   );
   assert(
     await scalar(
@@ -88,6 +89,24 @@ insert into storage.objects select 'photos',id||'/thumb' from galleries;` +
   assert.equal(await scalar("select count(*) from photos"), 0);
   await db.exec(
     `set test.claims='{"app_metadata":{"hueman_role":"photographer"}}'`,
+  );
+  await db.exec(
+    "insert into studio_seats(person) values('hetu');insert into studio_tasks(title,due) values('Finish edits',current_date);insert into pages(slug,title) values('hetu','Hetu')",
+  );
+  await assert.rejects(
+    db.exec("insert into pages(slug,title) values('urav','Uravi')"),
+  );
+  await assert.rejects(
+    db.exec("insert into studio_seats(person) values('urav')"),
+  );
+  await db.exec(
+    "reset role;insert into auth.users values('00000000-0000-0000-0000-000000000002');insert into studio_tasks(account,title,due) values('00000000-0000-0000-0000-000000000002','Private',current_date);set role authenticated",
+  );
+  assert.equal(await scalar("select count(*) from studio_tasks"), 1);
+  await assert.rejects(
+    db.exec(
+      "update studio_tasks set account='00000000-0000-0000-0000-000000000002'",
+    ),
   );
   assert.equal(await scalar("select count(*) from gallery_feedback"), 1);
   await assert.rejects(db.exec("update gallery_feedback set consent=true"));

@@ -8,6 +8,10 @@ import { request } from "../lib/api";
 import type { Gallery } from "../lib/types";
 
 export type Page = {
+  teaser?: string | null;
+  portrait?: string | null;
+  hue?: string | null;
+  invitation?: string | null;
   slug: string;
   title: string;
   body: string;
@@ -370,6 +374,7 @@ export default function ShowcaseIndex() {
     );
   const home = pathname === "/";
   const portfolio = pathname === "/showcase";
+  const intro = pages.find((p) => p.slug === "home");
   const about = pages.find((p) => p.slug === "about");
   const bios = people.flatMap((slug) =>
     pages.filter((p) => p.slug === slug && p.body.trim()),
@@ -382,6 +387,7 @@ export default function ShowcaseIndex() {
     galleries.find((g) => g.public_slug === p.showcase);
   const selected = site.frames || [];
   const cover = (p: Page) =>
+    (p.portrait && urls[p.portrait]) ||
     urls[
       gallery(p)?.cover_path ||
         selected.find((f) => f.slug === p.showcase)?.path ||
@@ -423,15 +429,32 @@ export default function ShowcaseIndex() {
                 {home ? (
                   <Opening
                     images={frames}
-                    collection={collection}
                     title={page.title}
                     body={page.body}
                   />
                 ) : (
-                  <section className={"frame " + (hero ? "exposed" : "")}>
+                  <section
+                    className={
+                      "frame " +
+                      (hero ? "exposed " : "") +
+                      (people.includes(slug)
+                        ? "portrait-page"
+                        : slug === "parampara"
+                          ? "parampara"
+                          : slug === "about"
+                            ? "our-page"
+                            : "")
+                    }
+                  >
                     {hero && <img src={hero} alt="" />}
                     <div>
-                      <small>Hueman &nbsp; / &nbsp; Hetu &amp; Uravi</small>
+                      <small>
+                        {people.includes(slug)
+                          ? "Behind the camera"
+                          : slug === "about"
+                            ? "Hetu & Uravi · Two photographers"
+                            : "Hueman   /   Hetu & Uravi"}
+                      </small>
                       <h1 className="serif">{page.title}</h1>
                     </div>
                   </section>
@@ -464,16 +487,26 @@ export default function ShowcaseIndex() {
             {(home || portfolio) && (
               <>
                 <section id="work" className="spreads">
-                  {stories.map((p, i) => (
-                    <Link key={p.slug} to={"/stories/" + p.slug}>
+                  {(home ? stories.slice(0, 3) : stories).map((p, i) => (
+                    <Link
+                      className={p.slug === "parampara" ? "parampara" : ""}
+                      key={p.slug}
+                      to={"/stories/" + p.slug}
+                    >
                       {cover(p) && <img src={cover(p)} alt="" />}
                       <small>STORY / {String(i + 1).padStart(2, "0")}</small>
                       <h2 className="serif">{p.title}</h2>
-                      <p>{p.body.slice(0, 135)}</p>
+                      {p.teaser && <p>{p.teaser}</p>}
+                      <span className="story-label">Read the story</span>
                     </Link>
                   ))}
                 </section>
-                {more.length > 0 && (
+                {home && (more.length > 0 || stories.length > 3) && (
+                  <Link className="all-work" to="/showcase">
+                    Browse all stories
+                  </Link>
+                )}
+                {portfolio && more.length > 0 && (
                   <section className="sc-index">
                     {more.map((g) => (
                       <Link
@@ -495,7 +528,54 @@ export default function ShowcaseIndex() {
               </>
             )}
 
-            {home && !!site.quotes?.length && (
+            {home && <NameStory images={frames} hue={intro?.hue} />}
+            {home && about && (
+              <section className="about-link">
+                <small>Hetu &amp; Uravi</small>
+                <Link to="/stories/about">{about.title}</Link>
+                <p>
+                  {about.teaser ||
+                    "We started by photographing friends. Then we started asking questions."}
+                </p>
+              </section>
+            )}
+            {slug === "about" && about && (
+              <>
+                {bios.length > 0 && (
+                  <section className="bios spreads">
+                    {bios.map((b, i) => (
+                      <Link key={b.slug} to={"/stories/" + b.slug}>
+                        {cover(b) ? (
+                          <img loading="lazy" src={cover(b)} alt={b.title} />
+                        ) : (
+                          <span className="initial">{b.title[0]}</span>
+                        )}
+                        <small>PHOTOGRAPHER / 0{i + 1}</small>
+                        <h2 className="serif">{b.title}</h2>
+                        {b.teaser && <p>{b.teaser}</p>}
+                        <span className="story-label">Meet {b.title}</span>
+                      </Link>
+                    ))}
+                  </section>
+                )}
+                <NameStory images={frames} hue={intro?.hue} />
+                <section className="further">
+                  {pages
+                    .filter((p) => ["mission", "experience"].includes(p.slug))
+                    .map((p) => (
+                      <Link key={p.slug} to={"/stories/" + p.slug}>
+                        {p.title}
+                      </Link>
+                    ))}
+                </section>
+              </>
+            )}
+            {people.includes(slug) && (
+              <Link className="all-work" to="/stories/about">
+                Meet the photographers
+              </Link>
+            )}
+            {slug === "experience" && !!site.quotes?.length && (
               <section className="quotes">
                 <small>In their own words</small>
                 {site.quotes.map((q, i) => (
@@ -503,54 +583,14 @@ export default function ShowcaseIndex() {
                 ))}
               </section>
             )}
-            {(home || slug === "about") && about && (
-              <>
-                <NameStory images={frames} />
-                {home && (
-                  <article className="paper">
-                    <small>Behind Hueman</small>
-                    <h2 className="serif">
-                      <Link to="/stories/about">{about.title}</Link>
-                    </h2>
-                    <p>{about.body}</p>
-                  </article>
-                )}
-                {bios.length > 0 && (
-                  <section className="spreads bios">
-                    {bios.map((b) => (
-                      <Link key={b.slug} to={"/stories/" + b.slug}>
-                        {cover(b) && (
-                          <img loading="lazy" src={cover(b)} alt="" />
-                        )}
-                        <h2 className="serif">{b.title}</h2>
-                        <p>{b.body}</p>
-                      </Link>
-                    ))}
-                  </section>
-                )}
-              </>
-            )}
-            {!portfolio &&
-              sections.includes(slug) &&
-              pages
-                .filter(
-                  (p) =>
-                    ["mission", "experience"].includes(p.slug) &&
-                    p.slug !== slug,
-                )
-                .map((p) => (
-                  <details className="paper chapter" key={p.slug}>
-                    <summary>{p.title}</summary>
-                    <p>{p.body}</p>
-                    <Link to={"/stories/" + p.slug}>Read more</Link>
-                  </details>
-                ))}
           </>
         )}
       </main>
       <footer className="end">
         <small>Hetu &amp; Uravi</small>
-        <Link to="/book">Tell us your story</Link>
+        <Link to="/book">
+          {intro?.invitation || "Would you like to tell your story?"}
+        </Link>
         <div>
           <Link to="/showcase">Stories</Link>
           <Link to="/stories/about">About us</Link>

@@ -501,17 +501,8 @@ body:has(.mast dialog[open]){overflow:hidden}
 .cinema .opening img{transition:opacity 2.5s ease-in-out}
 .cinema .opening img.current{animation:exposure 12s ease-out both}
 @keyframes exposure{from{transform:scale(1.055)}to{transform:scale(1)}}
-.view-mode{position:absolute;right:5vw;top:32px;z-index:3;color:#f5f1e8;padding:12px 18px;border:1px solid #fff7;border-radius:32px;background:#16141270;font-size:13px}
 .cinema .advance{font-size:14px}
 .cinema .advance button:first-child{font-size:13px;letter-spacing:.1em}
-.contact-sheet{min-height:100svh;padding:90px 6vw 7vw}
-.contact-sheet h1{font-size:clamp(52px,8vw,130px);letter-spacing:-.05em}
-.contact-sheet>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5vw 1vw;margin-top:4vw}
-.contact-sheet a{font-size:11px;letter-spacing:.1em;transition:transform .5s;color:#f5f1e8}
-.contact-sheet a:nth-child(6n+1),.contact-sheet a:nth-child(6n+5){grid-column:span 2;grid-row:span 2}
-.contact-sheet a:nth-child(3n+2){transform:rotate(-2deg)}
-.contact-sheet a:is(:hover,:focus-visible){z-index:2;transform:scale(1.045);color:#f5f1e8}
-.contact-sheet img{width:100%;aspect-ratio:1/1.12;object-fit:cover;margin-bottom:10px}
 .quotes{padding:6vw 8vw;background:#752D29;color:#F5F1E8;text-align:center}
 .quotes blockquote{margin:2rem auto;max-width:25em;font:italic 400 clamp(26px,3vw,46px)/1.2 var(--display);overflow-wrap:anywhere}
 .workspace aside{position:sticky;top:0;height:100svh;overflow:auto}
@@ -542,7 +533,6 @@ body:has(.mast dialog[open]){overflow:hidden}
 .workspace aside a{width:auto}
 .workspace aside button:nth-child(n){margin:0;border:0}
 .cinema .opening{padding-bottom:6.5rem}
-.contact-sheet>div{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px}
 .gallery.small{--columns:3}.gallery.medium{--columns:2}.gallery.large{--columns:1}
 .client-album .gallery{padding-inline:8px}
 }
@@ -599,7 +589,7 @@ html[data-theme=dark] body:has(.journal) .switch::before{content:'☀'}
 @media(prefers-reduced-motion:no-preference){
 :is(.app button,.app a,.gcard,.chapter summary){transition:translate .28s,scale .25s,background-color .35s,color .3s,box-shadow .35s}
 @media(hover:hover){
-:is(.btn,.choices button,.mast a,.journal .paper a,.gcard,.chapter summary,.advance button,.spreads a,.view-mode):hover{translate:0 -4px}
+:is(.btn,.choices button,.mast a,.journal .paper a,.gcard,.chapter summary,.advance button,.spreads a):hover{translate:0 -4px}
 .btn:hover,.gcard:hover{box-shadow:0 9px 20px #160e0726}
 .mast a:hover,.chapter summary:hover{color:#839950}
 }
@@ -620,3 +610,22 @@ html[data-theme=dark] body:has(.journal) .switch::before{content:'☀'}
 .shortlist img{width:100%;aspect-ratio:4/5;object-fit:cover;max-height:320px;border-radius:6px;margin-bottom:.4rem}
 .thumb:focus{outline:4px solid var(--accent);outline-offset:2px}
 @media(pointer:coarse){.client-album:not(.select-mode) .shot .dl{opacity:1;width:44px;height:44px}}
+
+/* Editorial story cards and photographer profiles */
+.journal .spreads a.parampara,.journal .frame.parampara:not(.exposed){background:#842921;color:#fff3df;padding:clamp(28px,5vw,90px)}
+.journal .spreads a.parampara:is(:hover,:focus,*) :is(small,h2,p,span){color:#fff3df}
+.journal .spreads a.parampara:hover{background:#71221b}
+.journal .story-label{display:inline-block;font-size:13px;letter-spacing:.08em;margin-top:20px;border-bottom:1px solid;padding-bottom:5px}
+.about-link,.further,.all-work{display:block;text-align:center;padding:clamp(35px,6vw,92px) 6vw}
+.about-link a,.further a{display:block;font:italic 400 clamp(46px,7vw,108px)/1.12 var(--display);margin:.2em 0}
+.about-link p{font:400 clamp(22px,2vw,32px)/1.35 var(--display);max-width:33ch;margin:auto}
+.journal .our-page:not(.exposed){background:#272e20;color:#faf5ec;padding:8vw 9vw}
+.journal .our-page h1{font-style:italic;font-size:clamp(66px,13vw,195px)}
+.journal .our-page+.paper p:first-letter{float:left;font-size:3.8em;line-height:.85;margin:.05em .08em 0 0;color:var(--accent)}
+.journal .portrait-page.exposed{background:var(--surface-2);color:var(--text);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6vw;padding:5vw;min-height:0}
+.portrait-page.exposed img{position:static;aspect-ratio:4/5;height:auto;object-position:50% 30%}
+.portrait-page.exposed:after{display:none}
+.bios .initial{font:italic 400 9rem/1 var(--display);display:block}
+.journal .bios a:nth-child(2):not(:has(img)){background:#782c22;transform:rotate(2deg)}
+.journal .bios a:not(:has(img)):hover{color:#fff}
+@media(max-width:650px){.journal .portrait-page.exposed{grid-template-columns:1fr;padding-bottom:8vw}}

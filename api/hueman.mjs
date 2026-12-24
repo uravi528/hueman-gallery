@@ -182,6 +182,14 @@ export default async function handler(req, res) {
       const urls = await sign(db, [
         ...frames.map((f) => f.path),
         ...galleries.map((g) => g.cover_path),
+        ...pages
+          .filter(
+            (p) =>
+              ["hetu", "urav"].includes(p.slug) &&
+              p.portrait?.startsWith("portraits/" + p.slug + "/") &&
+              /^portraits\/(hetu|urav)\/[a-f0-9-]{36}[.]jpg$/.test(p.portrait),
+          )
+          .map((p) => p.portrait),
         ...pages.map((p) => p.film).filter((p) => p?.startsWith("films/")),
       ]);
       const archive =
