@@ -44,8 +44,8 @@ $$;
 
 create table pages(slug text primary key check(slug ~ '^[a-z0-9-]+$'), title text not null, body text not null default '', showcase text default '', film text default '', published boolean default false);
 insert into pages(slug,title,body,published) values
-('home','The Human Experience','Photography and film by MIXOFUS',true),
-('about','About us','We are MIXOFUS, the photographers behind Hueman. We make portraits with people, giving them room to move, pause and find a gesture that feels like their own.',true),
+('home','The Human Experience','Photography and film by Hetu & Urav',true),
+('about','About us','We’re Hetu and Urav. The H in Hueman is for Hetu, the U for Urav. Hue is the colour we see in each story. Sometimes it’s the red your mum wore. Sometimes it’s the last bit of sunlight on a face you know by heart.',true),
 ('mission','Our mission','To keep the small details of a changing life in view. A familiar hand on a shoulder. The way someone looks back before walking on.',true),
 ('experience','The Human Experience','We begin with a conversation about who you are and what you want to remember. Together we choose a setting, plan the light and leave space for the unexpected. Your private gallery brings the finished work home.',true),
 ('himanee','Himanee’s graduation','A graduation portrait holds two moments together. For Himanee, the cap and gown mark the end of a familiar routine and the first day of choosing what comes next.',true),

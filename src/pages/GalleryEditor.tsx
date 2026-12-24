@@ -228,7 +228,7 @@ export default function GalleryEditor() {
       <header>
         <div className="bar">
           <div className="brand serif">
-            hueman<span className="dot">.</span>
+            Hueman
           </div>
           <button
             className="btn"

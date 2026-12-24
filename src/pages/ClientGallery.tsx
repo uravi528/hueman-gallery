@@ -106,7 +106,7 @@ export default function ClientGallery() {
             void openGallery(code);
           }}
         >
-          <h1 className="serif">hueman.</h1>
+          <h1 className="serif">Hueman</h1>
           <p>{codeErr || "Opening your gallery…"}</p>
           {codeErr && (
             <>
@@ -173,9 +173,9 @@ export default function ClientGallery() {
           ) : (
             <div>
               <div className="brand serif">
-                hueman<span className="dot">.</span>
+                Hueman
               </div>
-              <div className="brand-sub">MIXOFUS</div>
+              <div className="brand-sub">Hetu &amp; Urav</div>
             </div>
           )}
           <div className="top-actions">

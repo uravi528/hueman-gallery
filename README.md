@@ -1,4 +1,4 @@
-# hueman. / MIXOFUS
+# Hueman · Hetu & Urav
 
 React, TypeScript, Supabase and Vercel. The public site uses `/`, `/stories/himanee`, `/stories/parampara`, `/book` and `/showcase`. Studio lives at `/studio`. Existing `/g/:slug` and `/p/:publicSlug` routes stay in place.
 
@@ -29,3 +29,9 @@ where id = 'REPLACE_WITH_VERIFIED_STAFF_UUID'::uuid;
 ## Checks
 
 Run `npm run build`, `npm run lint`, `npm test`, `npm run test:browser` and `npm audit`. Set CHROME_PATH to your Chromium executable if different from /usr/bin/chromium. Tests use embedded PostgreSQL with simulated Auth and Storage schemas, mocked API transports and a local mobile browser fixture. Hosted Auth, Storage, email delivery, production-sized galleries and deployment still need staging verification.
+
+## Writing your introduction
+
+In Studio → Website, open **Who we are** to edit the shared introduction. **Hetu’s bio** and **Urav’s bio** are independent drafts. Write each in your own voice, check Published when ready, and save. Use the public gallery selector to pair a portrait with each profile. The slugs hetu and urav are reserved for these profiles. Existing installations get these controls without rerunning SQL. The old default introductions are replaced on display and become permanent when saved. Custom text is preserved.
+
+The homepage opens with the home cover followed by story covers and other published covers, up to six distinct photos. Swipe or use the arrows to browse. Without covers it shows an amber light effect. Only publish galleries with permission to feature their covers.

@@ -59,7 +59,7 @@ export default function Showcase() {
             <img className="sc-logo" src={brandUrl(g.logo_url)} alt="" />
           ) : (
             <div className="sc-brand serif">
-              hueman<span className="dot">.</span>
+              Hueman
             </div>
           )}
           {g.intro_text && <div className="sc-eyebrow">{g.intro_text}</div>}
@@ -91,13 +91,13 @@ export default function Showcase() {
       {/* FOOTER CTA */}
       <footer className="sc-foot">
         <div className="serif sc-foot-mark">
-          hueman<span className="dot">.</span>
+          Hueman
         </div>
         <p>
           This is just a glimpse. The full story lives in the private gallery.
         </p>
         <p className="sc-foot-sub">
-          The art of color · the depth of human story · New York
+          Photography and film by Hetu & Urav
         </p>
         <Link className="sc-foot-link" to="/showcase">
           See more of our work →

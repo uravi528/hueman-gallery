@@ -362,3 +362,57 @@ summary{padding:1rem;cursor:pointer}
 .frame{padding-bottom:3rem}
 .spreads{padding-block:3rem}
 }
+
+/* Hueman editorial pages */
+.journal{--display:"Cormorant Garamond","Times New Roman",serif;--bg:#faf8f2;--text:#30251e;--accent:#913e28}
+[data-theme=dark] .journal{--bg:#171410;--text:#f8f1e5;--accent:#efaa86}
+.journal :is(.serif,h1,h2),.bio-preview{font-family:var(--display);font-weight:400}
+.mast,.end div,.advance,.letters{display:flex;align-items:center}
+.mast{padding:1.25rem 5vw;gap:clamp(18px,3vw,42px);font-size:12px;letter-spacing:.1em}
+.signature{margin-right:auto;font:500 clamp(32px,3.5vw,54px)/1 var(--display);letter-spacing:-.045em}
+.mast button,.advance button{min-width:44px;min-height:44px}
+.mast i{display:block;height:1px;width:30px;background:currentColor;margin:7px auto}
+.mast dialog{position:fixed;inset:0;width:100%;height:100dvh;max-height:none;max-width:none;background:var(--bg);color:var(--text);border:none}
+.mast dialog[open],.flow,.origin p,.chapter[open] p{animation:arrive .65s both}
+.mast dialog button{position:absolute;top:3vh;right:5vw;font-size:34px}
+.mast dialog div{display:grid;text-align:center;align-content:center;gap:3vh;min-height:100%;padding:5rem 1rem;font:400 clamp(24px,5vh,52px)/1.12 var(--display)}
+body:has(.mast dialog[open]){overflow:hidden}
+.opening{margin:0 3vw;position:relative;isolation:isolate;overflow:hidden;min-height:78svh;display:flex;align-items:end;padding:6vw;color:#fff9ed;background:#42211b}
+.opening:before,.opening:after,.opening img{content:'';position:absolute;inset:0;height:100%;width:100%;z-index:-1}
+.opening:before{background:radial-gradient(ellipse 24% 80% at 76% 44%,#ffebad,transparent 78%),linear-gradient(120deg,#311f22 18%,#ad4724 48%,#f4a650 65%,#562321 82%);animation:drift 15s ease-in-out infinite alternate}
+.opening:after{background:linear-gradient(15deg,#190d0cd9,transparent 76%)}
+.opening img{object-fit:cover;opacity:0;transition:opacity 1s}
+.opening img.current{opacity:1}
+.caption{max-width:100%}
+.caption small,.end small,.origin small{text-transform:uppercase;line-height:1.9;white-space:pre-line}
+.caption h1,.folio{font:400 clamp(48px,8.6vw,148px)/.91 var(--display);letter-spacing:-.045em;max-width:7em;margin:.25em 0 .5em;overflow-wrap:anywhere}
+.folio{margin:6vw auto;text-align:center}
+.caption a{font-size:13px;letter-spacing:.1em;border-bottom:1px solid;padding-bottom:6px}
+.opening a:hover{color:#ffd6ba}
+.advance{position:absolute;right:4vw;bottom:4vw;gap:10px;font-size:12px}
+.advance button{font-size:24px}
+.journal .spreads{padding-block:8vw}
+.spreads a{min-width:0;overflow:hidden}
+.spreads a:nth-child(even){margin-top:6vw}
+.spreads img{transition:transform .9s,filter .9s;filter:saturate(.85)}
+.spreads a:hover img{transform:scale(1.025);filter:saturate(1)}
+.journal .paper p,.spreads p,.bio-preview{font:400 clamp(20px,1.8vw,26px)/1.55 var(--display,"Times New Roman");overflow-wrap:anywhere}
+.origin,.end{text-align:center;padding:clamp(54px,8vw,120px) 5vw}
+.origin{transition:background .8s;background:var(--wash);margin:0 3vw 4vw}
+.tone0{--wash:#bb522324}.tone1{--wash:#67898c2b}.tone2{--wash:#db9d4226}
+.letters,.end div{justify-content:center;gap:5vw}
+.letters button{font:400 clamp(60px,9vw,128px)/1.2 var(--display);margin:.15em 0;transition:color .4s}
+.letters [aria-pressed=true]{font-style:italic;color:var(--accent)}
+.origin p,.chapter summary{font:400 clamp(24px,3vw,40px)/1.15 var(--display)}
+.journal .chapter{padding-block:.5rem}
+.chapter summary{list-style:none;padding-inline:0}
+.chapter summary:after{content:'+';float:right}
+.chapter[open] summary:after{content:'−'}
+.end{background:var(--surface-2);margin-top:6vw}
+.end>a{display:block;font:italic 400 clamp(32px,6vw,90px)/1.2 var(--display);margin:.5em auto}
+.end div{font-size:.82rem;flex-wrap:wrap}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes drift{from{transform:scale(1.2) translateX(-7%)}to{transform:scale(1.35) translateX(10%)}}
+@media(max-width:650px){.opening{padding:2rem 6vw 5rem;min-height:72svh}.advance{bottom:12px}.spreads a:nth-child(even){margin:0}.journal .spreads{padding-block:4rem}.journal .paper{padding-block:2rem}.journal .chapter{padding-block:0}.caption h1{font-size:13.5vw}}
+@media(prefers-reduced-motion:no-preference){html:has(.journal){scroll-behavior:smooth}}
+@media(prefers-reduced-motion:reduce){.journal *,.journal *:before{animation:none!important;transition:none!important}}

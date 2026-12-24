@@ -63,7 +63,7 @@ export default function Dashboard({ session }: { session: Session }) {
         <div className="bar">
           <div>
             <div className="brand serif">
-              hueman<span className="dot">.</span>
+              Hueman
             </div>
             <div className="brand-sub">photographer studio</div>
           </div>

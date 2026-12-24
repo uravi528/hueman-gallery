@@ -29,7 +29,18 @@ try {
       b.action === "site"
         ? {
             pages: [
-              { slug: "home", title: "The Human Experience", body: "MIXOFUS" },
+              {
+                slug: "home",
+                title: "The Human Experience",
+                body: "Photography and film by MIXOFUS",
+              },
+              {
+                slug: "about",
+                title: "Who we are",
+                body: "Our own introduction",
+              },
+              { slug: "hetu", title: "Hetu", body: "Hetu's story" },
+              { slug: "urav", title: "Urav", body: "Urav's story" },
               { slug: "himanee", title: "Graduation", body: "Himanee" },
             ],
             galleries: [],
@@ -59,11 +70,38 @@ try {
     return route.fulfill({ json });
   });
   await page.goto("http://127.0.0.1:5187/");
-  await page.getByText("The Human Experience").waitFor();
+  await page.locator("h1").waitFor();
+  assert.equal(
+    await page.locator(".caption small").textContent(),
+    "Photography and film by Hetu & Urav",
+  );
+  assert.equal(await page.locator(".bios a").count(), 2);
+  assert.equal(await page.locator("#work a").count(), 1);
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("dialog").getByText("Who we are").click();
+  await page.getByText("Our own introduction").waitFor();
+  await page.getByRole("button", { name: "H", exact: true }).click();
+  await page.getByText("H is for Hetu.").waitFor();
+  await page.getByRole("button", { name: "U", exact: true }).click();
+  await page.getByText("U is for Urav.").waitFor();
+  await page.locator(".signature").click();
+  await page.locator("#work").waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".switch").click();
   await page.getByText("Graduation").click();
   await page.getByText("Himanee", { exact: true }).waitFor();
-  await page.getByText("Inquire ↗").click();
+  await page.getByText("Inquire").click();
   await page.locator(".choices button").first().click();
   await page.locator(".choices").last().locator("button").click();
   await page.fill("[name=name]", "Test");

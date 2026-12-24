@@ -1,3 +1,4 @@
+import { editablePages, people } from "../lib/identity";
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase as db } from "../lib/supabase";
@@ -6,6 +7,7 @@ import type { Page } from "./ShowcaseIndex";
 import { Link } from "react-router-dom";
 
 function Editor({ page, reload }: { page?: Page; reload: () => void }) {
+  const [body, setBody] = useState(page?.body || "");
   const [film, setFilm] = useState(page?.film || "");
   const [busy, setBusy] = useState(false);
   const [message, show] = useState("");
@@ -21,12 +23,15 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
         const row = { ...values, published: !!values.published, film };
         setBusy(true);
         const { error } = await (page
-          ? db.from("pages").update(row).eq("slug", page.slug)
+          ? people.includes(page.slug)
+            ? db.from("pages").upsert({ ...row, slug: page.slug })
+            : db.from("pages").update(row).eq("slug", page.slug)
           : db.from("pages").insert(row));
         setBusy(false);
         if (error) return show(error.message);
         if (!page) {
           form.reset();
+          setBody("");
           setFilm("");
         }
         show("Saved");
@@ -44,8 +49,23 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
         <input required name="title" defaultValue={page?.title} />
       </label>
       <label>
-        Copy
-        <textarea name="body" defaultValue={page?.body} />
+        {page?.slug === "about"
+          ? "Who we are · shared introduction"
+          : people.includes(page?.slug || "")
+            ? "Your personal bio"
+            : "Copy"}
+        <textarea
+          name="body"
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          required={people.includes(page?.slug || "")}
+        />
+        {page && ["about", ...people].includes(page.slug) && (
+          <>
+            <small>Live text preview</small>
+            <p className="bio-preview">{body}</p>
+          </>
+        )}
       </label>
       <label>
         Public gallery slug (after /p/)
@@ -135,7 +155,7 @@ export default function Studio({ session }: { session: Session }) {
         ascending: tab < 3,
       });
     if (error) return show(error.message);
-    if (tab === 1) setPages(data as Page[]);
+    if (tab === 1) setPages(editablePages(data as Page[]));
     else setRows(data as Entry[]);
   }
   useEffect(() => {
@@ -149,7 +169,7 @@ export default function Studio({ session }: { session: Session }) {
     <div className="app workspace">
       <aside>
         <Link className="serif" to="/">
-          hueman. ↗
+          Hueman ↗
         </Link>
         {tabs.map((t, i) => (
           <button
@@ -188,7 +208,14 @@ export default function Studio({ session }: { session: Session }) {
                 {pages.map((p) => (
                   <details key={p.slug}>
                     <summary>
-                      {p.title} · {p.published ? "Live" : "Draft"}
+                      {p.slug === "about"
+                        ? "Who we are"
+                        : people.includes(p.slug)
+                          ? p.slug === "hetu"
+                            ? "Hetu’s bio"
+                            : "Urav’s bio"
+                          : p.title}{" "}
+                      · {p.published ? "Live" : "Draft"}
                     </summary>
                     <Editor page={p} reload={load} />
                   </details>

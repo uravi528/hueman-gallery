@@ -1,3 +1,5 @@
+import { brand, people } from "../lib/identity";
+import { Masthead, Opening, NameStory } from "./Identity";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { request } from "../lib/api";
@@ -178,114 +180,183 @@ export default function ShowcaseIndex() {
     window.scrollTo(0, 0);
   }, [pathname]);
   if (!site) return <main className="boot">{error || "Loading…"}</main>;
-  const { pages, galleries, urls } = site;
+  const { galleries, urls } = site;
+  const pages = site.pages.map(brand);
+  const home = pathname === "/";
+  const portfolio = pathname === "/showcase";
+  const about = pages.find((p) => p.slug === "about");
+  const bios = people.flatMap((slug) =>
+    pages.filter((p) => p.slug === slug && p.body.trim()),
+  );
   const page = pages.find((p) => p.slug === slug);
-  const stories = pages.filter((p) => !sections.includes(p.slug));
+  const stories = pages.filter(
+    (p) => !sections.includes(p.slug) && !people.includes(p.slug),
+  );
   const gallery = (p: Page) =>
     galleries.find((g) => g.public_slug === p.showcase);
   const cover = (p: Page) => urls[gallery(p)?.cover_path || ""];
-  const hero =
-    page &&
-    (cover(page) ||
-      (slug === "home"
-        ? urls[galleries.find((g) => g.cover_path)?.cover_path || ""]
-        : null));
+  const frames = [
+    ...new Set(
+      [
+        page && cover(page),
+        ...stories.map(cover),
+        ...galleries.map((g) => urls[g.cover_path || ""]),
+      ].filter((url): url is string => !!url),
+    ),
+  ].slice(0, 6);
+  const more = galleries.filter(
+    (g) => !pages.some((p) => g.public_slug === p.showcase),
+  );
+  const hero = page && cover(page);
   return (
     <div className="app journal">
-      <nav>
-        <Link className="brand serif" to="/">
-          hueman<span className="dot">.</span> <small>MIXOFUS</small>
-        </Link>
-        <Link to="/showcase">Stories</Link>
-        <Link to="/stories/about">About us</Link>
-        <Link to="/book">Inquire ↗</Link>
-      </nav>
-      {pathname === "/book" ? (
-        <Booking slots={site.slots} />
-      ) : (
-        <>
-          {page ? (
-            <>
-              <section className={"frame " + (hero ? "exposed" : "")}>
-                {hero && <img src={hero} alt="" />}
-                <div>
-                  <small>HUEMAN &nbsp; / &nbsp; MIXOFUS</small>
-                  <h1 className="serif">{page.title}</h1>
-                  {slug === "home" && <p>{page.body}</p>}
-                </div>
-              </section>
-              <article className="paper">
-                {slug !== "home" && <p>{page.body}</p>}
-                {page.film?.startsWith("films/") ? (
-                  <video controls playsInline src={urls[page.film]} />
+      <Masthead />
+      <main key={pathname} className="flow">
+        {pathname === "/book" ? (
+          <Booking slots={site.slots} />
+        ) : (
+          <>
+            {portfolio ? (
+              <h1 className="folio">Stories</h1>
+            ) : page ? (
+              <>
+                {home ? (
+                  <Opening
+                    images={frames}
+                    title={page.title}
+                    body={page.body}
+                  />
                 ) : (
-                  page.film?.startsWith("https://") && (
-                    <a href={page.film} target="_blank" rel="noreferrer">
-                      Watch the film ↗
-                    </a>
-                  )
+                  <section className={"frame " + (hero ? "exposed" : "")}>
+                    {hero && <img src={hero} alt="" />}
+                    <div>
+                      <small>Hueman &nbsp; / &nbsp; Hetu &amp; Urav</small>
+                      <h1 className="serif">{page.title}</h1>
+                    </div>
+                  </section>
                 )}
-                {gallery(page) && (
-                  <Link to={"/p/" + page.showcase}>View photographs →</Link>
+                <article className="paper">
+                  {slug !== "home" && <p>{page.body}</p>}
+                  {page.film?.startsWith("films/") ? (
+                    <video controls playsInline src={urls[page.film]} />
+                  ) : (
+                    page.film?.startsWith("https://") && (
+                      <a href={page.film} target="_blank" rel="noreferrer">
+                        Watch the film ↗
+                      </a>
+                    )
+                  )}
+                  {gallery(page) && (
+                    <Link to={"/p/" + page.showcase}>View photographs →</Link>
+                  )}
+                </article>
+                {slug !== "home" && gallery(page) && (
+                  <StoryPhotos key={page.showcase} slug={page.showcase} />
                 )}
-              </article>
-              {slug !== "home" && gallery(page) && (
-                <StoryPhotos key={page.showcase} slug={page.showcase} />
-              )}
-            </>
-          ) : (
-            <p className="paper">This story is unavailable.</p>
-          )}
-          {slug === "home" && (
-            <>
-              <section className="spreads">
-                {stories.map((p, i) => (
-                  <Link key={p.slug} to={"/stories/" + p.slug}>
-                    {cover(p) && <img src={cover(p)} alt="" />}
-                    <small>STORY / {String(i + 1).padStart(2, "0")}</small>
-                    <h2 className="serif">{p.title}</h2>
-                    <p>{p.body.slice(0, 135)} →</p>
-                  </Link>
-                ))}
-              </section>
-              {galleries.length > 0 && (
-                <main className="sc-index">
-                  {galleries.map((g) => (
-                    <Link
-                      className="sc-card"
-                      key={g.public_slug}
-                      to={"/p/" + g.public_slug}
-                    >
-                      {g.cover_path && <img src={urls[g.cover_path]} alt="" />}
-                      <div className="sc-card-veil" />
-                      <div className="sc-card-text">
-                        <h3 className="serif">{g.title}</h3>
-                      </div>
+              </>
+            ) : (
+              <p className="paper">This story is unavailable.</p>
+            )}
+            {(home || portfolio) && (
+              <>
+                <section id="work" className="spreads">
+                  {stories.map((p, i) => (
+                    <Link key={p.slug} to={"/stories/" + p.slug}>
+                      {cover(p) && <img src={cover(p)} alt="" />}
+                      <small>STORY / {String(i + 1).padStart(2, "0")}</small>
+                      <h2 className="serif">{p.title}</h2>
+                      <p>{p.body.slice(0, 135)} →</p>
                     </Link>
                   ))}
-                </main>
-              )}
-            </>
-          )}
-          {(slug === "home" || sections.includes(slug)) &&
-            pages
-              .filter(
-                (p) => sections.slice(1).includes(p.slug) && p.slug !== slug,
-              )
-              .map((p) => (
-                <article key={p.slug} className="paper">
-                  <h2 className="serif">
-                    <Link to={"/stories/" + p.slug}>{p.title} ↗</Link>
-                  </h2>
-                  <p>{p.body}</p>
-                </article>
-              ))}
-        </>
-      )}
-      <nav>
-        <Link to="/book">Plan a shoot ↗</Link>
-        <Link to="/studio">Photographer Studio</Link>
-      </nav>
+                </section>
+                {more.length > 0 && (
+                  <section className="sc-index">
+                    {more.map((g) => (
+                      <Link
+                        className="sc-card"
+                        key={g.public_slug}
+                        to={"/p/" + g.public_slug}
+                      >
+                        {g.cover_path && (
+                          <img src={urls[g.cover_path]} alt="" />
+                        )}
+                        <div className="sc-card-veil" />
+                        <div className="sc-card-text">
+                          <h3 className="serif">{g.title}</h3>
+                        </div>
+                      </Link>
+                    ))}
+                  </section>
+                )}
+              </>
+            )}
+
+            {(home || slug === "about") && about && (
+              <>
+                <NameStory />
+                {home && (
+                  <article className="paper">
+                    <small>Behind Hueman</small>
+                    <h2 className="serif">
+                      <Link to="/stories/about">{about.title} ↗</Link>
+                    </h2>
+                    <p>{about.body}</p>
+                  </article>
+                )}
+                {bios.length > 0 && (
+                  <section className="spreads bios">
+                    {bios.map((b) => (
+                      <Link key={b.slug} to={"/stories/" + b.slug}>
+                        {cover(b) && (
+                          <img loading="lazy" src={cover(b)} alt="" />
+                        )}
+                        <h2 className="serif">{b.title} ↗</h2>
+                        <p>{b.body}</p>
+                      </Link>
+                    ))}
+                  </section>
+                )}
+              </>
+            )}
+            {!portfolio &&
+              sections.includes(slug) &&
+              pages
+                .filter(
+                  (p) =>
+                    ["mission", "experience"].includes(p.slug) &&
+                    p.slug !== slug,
+                )
+                .map((p) => (
+                  <details className="paper chapter" key={p.slug}>
+                    <summary>{p.title}</summary>
+                    <p>{p.body}</p>
+                    <Link to={"/stories/" + p.slug}>Read more ↗</Link>
+                  </details>
+                ))}
+          </>
+        )}
+      </main>
+      <footer className="end">
+        <small>Hetu &amp; Urav</small>
+        <Link to="/book">Tell us your story ↗</Link>
+        <div>
+          <Link to="/showcase">Stories</Link>
+          <Link to="/stories/about">About us</Link>
+          <Link to="/studio">Studio</Link>
+          <button
+            onClick={() =>
+              window.scrollTo({
+                top: 0,
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              })
+            }
+          >
+            Top ↑
+          </button>
+        </div>
+      </footer>
     </div>
   );
 }

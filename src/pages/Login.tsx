@@ -43,7 +43,7 @@ export default function Login() {
       <div className="auth-wrap">
         <div className="auth-card fade">
           <div className="brand serif">
-            hueman<span className="dot">.</span>
+            Hueman
           </div>
 
           {mode === "password" ? (
