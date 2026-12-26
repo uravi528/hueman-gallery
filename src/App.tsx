@@ -46,6 +46,10 @@ export default function App() {
       )}
       <Routes>
         <Route path="/client" element={<ClientEntrance />} />
+        <Route
+          path="/stories/experience"
+          element={<Navigate replace to="/stories/about" />}
+        />
         <Route path="/stories/:slug" element={<ShowcaseIndex />} />
         <Route path="/pricing" element={<ShowcaseIndex />} />
         <Route path="/book" element={<ShowcaseIndex />} />

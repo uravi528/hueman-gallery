@@ -129,7 +129,7 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
         </>
       ) : page?.slug === "pricing" ? null : (
         <label>
-          Short introduction for the preview card
+          One-line introduction for the preview card
           <input
             name="teaser"
             maxLength={300}
@@ -327,7 +327,7 @@ export default function Studio({ session }: { session: Session }) {
         .from("galleries")
         .select("public_slug,title")
         .eq("is_public", true);
-      setOptions(data || []);
+      setOptions((data || []).filter((g) => g.public_slug));
     }
     const { data, error } = await db
       .from(
@@ -467,9 +467,9 @@ export default function Studio({ session }: { session: Session }) {
                 </datalist>
                 {tab === 14 && (
                   <p>
-                    Edit the shared introduction here. Each photographer can
-                    publish a portrait and personal bio from their own
-                    workspace.{" "}
+                    Edit your introduction and The Human Experience here. Each
+                    photographer can publish a portrait and personal bio from
+                    their own workspace.{" "}
                     <button className="btn" onClick={() => choose(9)}>
                       My bio
                     </button>
@@ -499,10 +499,10 @@ export default function Studio({ session }: { session: Session }) {
                     tab === 13
                       ? p.slug === "pricing"
                       : tab === 14
-                        ? p.slug === "about"
+                        ? ["about", "experience"].includes(p.slug)
                         : tab === 1
                           ? sections.includes(p.slug) &&
-                            !["about", "pricing"].includes(p.slug)
+                            !["about", "experience", "pricing"].includes(p.slug)
                           : !sections.includes(p.slug) &&
                             !people.includes(p.slug),
                   )

@@ -49,6 +49,11 @@ try {
                 title: "Who we are",
                 body: "Our own introduction",
               },
+              {
+                slug: "experience",
+                title: "The Human Experience",
+                body: "Our process",
+              },
               { slug: "hetu", title: "Hetu", body: "Hetu's story" },
               { slug: "urav", title: "Urav", body: "Urav's story" },
               { slug: "himanee", title: "Graduation", body: "Himanee" },
@@ -116,14 +121,16 @@ try {
   assert.equal(await page.locator("main a[href$='/reels/']").count(), 1);
   assert.equal(
     await page.locator(".caption small").textContent(),
-    "Documentary photography & interview films by Hetu and Uravi",
+    "We photograph the day. You tell the story in your own voice.",
   );
   assert.equal(await page.locator(".bios a").count(), 0);
   assert.equal(await page.getByText("Our own introduction").count(), 0);
   assert.equal(await page.locator("#work a").count(), 1);
+  await page.locator("#work .story-caption").waitFor();
   await page.getByRole("button", { name: "Open menu" }).click();
   await page.getByRole("dialog").getByText("Who we are").click();
   await page.getByText("Our own introduction").waitFor();
+  await page.getByText("Our process").waitFor();
   assert.equal(await page.locator(".bios a").count(), 2);
   await page.locator(".bios a").first().click();
   await page.getByText("Hetu's story").waitFor();
@@ -151,7 +158,7 @@ try {
   assert.equal(await page.locator(".contact-sheet").count(), 0);
   await page.getByRole("button", { name: "Next photograph" }).click();
   await page.locator(".switch").click();
-  await page.getByText("Graduation").click();
+  await page.getByText("Graduation", { exact: true }).click();
   await page.getByText("Himanee", { exact: true }).waitFor();
   await page.locator(".print-view .sc-shot").first().waitFor();
   await page.getByRole("button", { name: "Silver" }).click();
@@ -343,6 +350,23 @@ try {
     if (r.request().method() === "POST") bio = r.request().postDataJSON();
     return r.fulfill({ json: bio ? [bio] : [] });
   });
+  await page.route(
+    "https://local-test.invalid/auth/v1/token**",
+    (route) =>
+      route.fulfill({
+        status: 400,
+        json: {
+          code: "invalid_credentials",
+          message: "Invalid login credentials",
+        },
+      }),
+    { times: 1 },
+  );
+  await page.getByLabel("Studio email").fill("shared@example.org");
+  await page.locator(".secret-field input").fill("invalid-fixture");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByText(/Importing galleries doesn’t transfer logins/).waitFor();
+  assert.equal(new URL(page.url()).pathname, "/login");
   await page.getByLabel("Studio email").fill("studio@example.org");
   await page.locator(".secret-field input").fill("local-only-test");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

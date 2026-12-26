@@ -26,7 +26,20 @@ const editions: Record<string, [string, string]> = {
 };
 const shared =
   "We’re Hetu and Uravi. We started out taking pictures of our friends. What we both wanted to keep was that look you give a friend just before you start laughing. The kind of picture you can almost hear.\n\nThat’s how Hueman began. H for Hetu, U for Uravi, and hue for the colour that brings a memory back. Now we bring a question to every shoot. What led you here? We record your answer and cut it into a short film, so the voice telling your story is yours.";
+const headline = "We photograph the day. You tell the story in your own voice.";
+const captions: Record<string, string> = {
+  himanee:
+    "A graduation cap made for a teacher and a phone call between portraits.",
+  parampara: "What does tradition look like through Milli Patel’s eyes?",
+};
 export function brand(p: Page): Page {
+  if (
+    p.teaser == null &&
+    Object.prototype.hasOwnProperty.call(captions, p.slug)
+  )
+    p = { ...p, teaser: captions[p.slug] };
+  if (p.slug === "home" && p.body === editions.home[1])
+    return { ...p, body: headline };
   if (
     p.slug === "about" &&
     [editions.about[0], editions.about[1]].includes(p.body)
@@ -39,7 +52,11 @@ export function brand(p: Page): Page {
         "We are MIXOFUS, the photographers behind Hueman. We make portraits with people, giving them room to move, pause and find a gesture that feels like their own.") ||
     (p.slug === "home" && p.body === "Photography and film by MIXOFUS");
   if (edition && (legacy || p.body === edition[0]))
-    return { ...p, body: p.slug === "about" ? shared : edition[1] };
+    return {
+      ...p,
+      body:
+        p.slug === "about" ? shared : p.slug === "home" ? headline : edition[1],
+    };
   if (p.slug === "urav" && p.title === "Urav") return { ...p, title: "Uravi" };
   return p;
 }

@@ -9,6 +9,20 @@ if (!url || !key) {
   );
 }
 
+// Supabase may fall back to the configured Site URL for a preview link.
+// Keep the fragment for the SDK and stay on this origin. The Studio route
+// still requires an authenticated photographer session.
+if (
+  window.location.pathname === "/" &&
+  new URLSearchParams(window.location.hash.slice(1)).has("access_token")
+) {
+  window.history.replaceState(
+    window.history.state,
+    "",
+    "/studio" + window.location.hash,
+  );
+}
+
 // persistSession + autoRefreshToken keep photographers signed in on this device
 // across visits, so they only sign in once.
 export const supabase = createClient(url, key, {

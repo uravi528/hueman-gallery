@@ -376,6 +376,7 @@ export default function ShowcaseIndex() {
   const portfolio = pathname === "/showcase";
   const intro = pages.find((p) => p.slug === "home");
   const about = pages.find((p) => p.slug === "about");
+  const experience = pages.find((p) => p.slug === "experience");
   const bios = people.flatMap((slug) =>
     pages.filter((p) => p.slug === slug && p.body.trim()),
   );
@@ -441,7 +442,13 @@ export default function ShowcaseIndex() {
         ) : (
           <>
             {portfolio ? (
-              <h1 className="folio">Stories</h1>
+              <header className="stories-intro">
+                <h1 className="folio">Stories</h1>
+                <p>
+                  Meet the people in our photographs and hear what the day meant
+                  to them.
+                </p>
+              </header>
             ) : page ? (
               <>
                 {home ? (
@@ -530,7 +537,7 @@ export default function ShowcaseIndex() {
                       )}
                       <small>STORY / {String(i + 1).padStart(2, "0")}</small>
                       <h2 className="serif">{p.title}</h2>
-                      {!home && p.teaser && <p>{p.teaser}</p>}
+                      {p.teaser && <p className="story-caption">{p.teaser}</p>}
                       <span className="story-label">Read the story</span>
                     </Link>
                   ))}
@@ -593,9 +600,32 @@ export default function ShowcaseIndex() {
                   </section>
                 )}
 
+                {experience && (
+                  <article className="paper experience">
+                    <h2>{experience.title}</h2>
+                    <p>{experience.body}</p>
+                    {experience.film?.startsWith("films/") && (
+                      <video controls playsInline src={urls[experience.film]} />
+                    )}
+                    {experience.film?.startsWith("https://") && (
+                      <a
+                        href={experience.film}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Watch the film
+                      </a>
+                    )}
+                    {gallery(experience) && (
+                      <Link to={"/p/" + experience.showcase}>
+                        View photographs
+                      </Link>
+                    )}
+                  </article>
+                )}
                 <section className="further">
                   {pages
-                    .filter((p) => ["mission", "experience"].includes(p.slug))
+                    .filter((p) => p.slug === "mission")
                     .map((p) => (
                       <Link key={p.slug} to={"/stories/" + p.slug}>
                         {p.title}
@@ -609,14 +639,17 @@ export default function ShowcaseIndex() {
                 Meet the photographers
               </Link>
             )}
-            {slug === "experience" && !!site.quotes?.length && (
-              <section className="quotes">
-                <small>In their own words</small>
-                {site.quotes.map((q, i) => (
-                  <blockquote key={i}>“{q.testimonial}”</blockquote>
-                ))}
-              </section>
-            )}
+            {slug === "about" &&
+              about &&
+              experience &&
+              !!site.quotes?.length && (
+                <section className="quotes">
+                  <small>In their own words</small>
+                  {site.quotes.map((q, i) => (
+                    <blockquote key={i}>“{q.testimonial}”</blockquote>
+                  ))}
+                </section>
+              )}
           </>
         )}
       </main>

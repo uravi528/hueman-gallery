@@ -21,7 +21,13 @@ export default function Login() {
       password,
     });
     setBusy(false);
-    if (error) setMsg(error.message);
+    if (error)
+      setMsg(
+        error.code === "invalid_credentials" ||
+          /invalid login credentials/i.test(error.message)
+          ? "This Studio couldn’t match that email and password. Importing galleries doesn’t transfer logins. Try your personal Studio account or request an email link for an invited address."
+          : error.message,
+      );
     // On success the auth listener in App.tsx swaps the screen automatically.
   }
 
@@ -44,7 +50,7 @@ export default function Login() {
           )
           ? "This Studio needs an invitation first. Check your email address or ask the owner to add you in Supabase Authentication for this site."
           : error.message
-        : "Check your inbox for your sign-in link.",
+        : "Open the newest link in your inbox. If it opens the homepage, choose Photographer Studio from the menu.",
     );
   }
 

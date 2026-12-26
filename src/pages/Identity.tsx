@@ -30,7 +30,6 @@ export function Masthead() {
             ["/", "Home"],
             ["/showcase", "Stories"],
             ["/stories/about", "Who we are"],
-            ["/stories/experience", "The Human Experience"],
             ["/pricing", "Pricing"],
             ["/book", "Contact"],
             ["/client", "Client portal"],
