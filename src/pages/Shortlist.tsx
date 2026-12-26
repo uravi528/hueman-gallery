@@ -20,7 +20,7 @@ export function Shortlist({
   const picks = shortlist(photos, favorites, cover, studio);
   if (!picks.length) return null;
   return (
-    <details className="shortlist">
+    <details name={studio || clientPreview ? undefined : "album"} className="shortlist">
       <summary>
         {studio
           ? "Hueman portfolio picks"

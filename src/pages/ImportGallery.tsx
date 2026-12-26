@@ -150,6 +150,45 @@ export default function ImportGallery({ owner }: { owner: string }) {
               ))}
             </select>
           </label>
+          <button
+            className="btn"
+            disabled={!selected || busy}
+            onClick={() =>
+              run(async () => {
+                async function ids(client: SupabaseClient) {
+                  const found = new Set<string>();
+                  for (let i = 0; ; i += 250) {
+                    const { data } = await client
+                      .from("photos")
+                      .select("id")
+                      .eq("gallery_id", selected)
+                      .order("id")
+                      .range(i, i + 249)
+                      .throwOnError();
+                    for (const row of data) found.add(row.id);
+                    if (data.length < 250) return found;
+                  }
+                }
+                const [before, after] = await Promise.all([
+                  ids(connection.db),
+                  ids(target),
+                ]);
+                const shared = [...before].filter((id) => after.has(id)).length;
+                say(
+                  before.size +
+                    " original records · " +
+                    after.size +
+                    " in Studio · " +
+                    (before.size - shared) +
+                    " only in original · " +
+                    (after.size - shared) +
+                    " only in Studio. Compared IDs only. No files changed.",
+                );
+              })
+            }
+          >
+            Compare photo counts
+          </button>
           {!connection.items.length && (
             <p>No galleries owned by this account.</p>
           )}

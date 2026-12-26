@@ -272,10 +272,8 @@ export default function ClientGallery() {
         <div className="album-notes">
           <Letter gallery={g} />
           <Feedback slug={g.slug} code={code} />
-          <details className="paper client-plan">
-            <summary>
-              {g.progress} · Plan & favorites ({picked.size})
-            </summary>
+          <details name="album" className="paper client-plan">
+            <summary>Plan & favorites ({picked.size})</summary>
             <p>
               {g.shoot_date} {g.location}
             </p>
@@ -307,18 +305,18 @@ export default function ClientGallery() {
             </button>
             <p role="status">{message}</p>
           </details>
+          {allow && (
+            <Shortlist
+              photos={photos}
+              urls={urls}
+              favorites={[...picked]}
+              open={(p) => setLbIndex(photos.indexOf(p))}
+            />
+          )}
         </div>
       </section>
 
       {allow && saving && <SavePhoto {...saving} close={() => save(null)} />}
-      {allow && (
-        <Shortlist
-          photos={photos}
-          urls={urls}
-          favorites={[...picked]}
-          open={(p) => setLbIndex(photos.indexOf(p))}
-        />
-      )}
       <div className="actions">
         <div className="count">
           <b>{photos.length}</b> photographs

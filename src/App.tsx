@@ -47,6 +47,7 @@ export default function App() {
       <Routes>
         <Route path="/client" element={<ClientEntrance />} />
         <Route path="/stories/:slug" element={<ShowcaseIndex />} />
+        <Route path="/pricing" element={<ShowcaseIndex />} />
         <Route path="/book" element={<ShowcaseIndex />} />
         <Route path="/" element={<ShowcaseIndex />} />
         {/* Public client gallery — full set, opened via the private share link */}

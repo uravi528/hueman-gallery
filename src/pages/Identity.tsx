@@ -12,6 +12,9 @@ export function Masthead() {
       <Link className="desk-studio" to="/studio">
         Studio
       </Link>
+      <Link className="desk-studio" to="/pricing">
+        Pricing
+      </Link>
       <Link to="/client">Client portal</Link>
       <Link to="/book">Inquire</Link>
       <button aria-label="Open menu" onClick={() => menu.current?.showModal()}>
@@ -28,6 +31,7 @@ export function Masthead() {
             ["/showcase", "Stories"],
             ["/stories/about", "Who we are"],
             ["/stories/experience", "The Human Experience"],
+            ["/pricing", "Pricing"],
             ["/book", "Contact"],
             ["/client", "Client portal"],
             ["/studio", "Photographer Studio"],
@@ -118,7 +122,7 @@ export function Opening({
     if (images.length < 2 || !playing) return;
     const tick = setInterval(() => {
       if (!document.hidden) select((i) => (i + 1) % images.length);
-    }, 7500);
+    }, 5500);
     return () => clearInterval(tick);
   }, [playing, images.length]);
   const start = useRef(0);
@@ -155,7 +159,7 @@ export function Opening({
             <button aria-label="Previous photograph" onClick={() => move(-1)}>
               Prev
             </button>
-            <span aria-live="polite">
+            <span aria-live={playing ? "off" : "polite"}>
               {slide + 1} / {images.length}
             </span>
             <button aria-label="Next photograph" onClick={() => move(1)}>

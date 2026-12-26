@@ -28,7 +28,7 @@ type Site = {
   urls: Record<string, string>;
   slots: { starts: string }[];
 };
-export const sections = ["home", "about", "mission", "experience"];
+export const sections = ["home", "about", "mission", "experience", "pricing"];
 
 function Booking({ slots, readOnly }: Pick<Site, "slots" | "readOnly">) {
   const [day, choose] = useState("");
@@ -332,8 +332,8 @@ function PrintView({ children }: { children: React.ReactNode }) {
   );
 }
 export default function ShowcaseIndex() {
-  const { slug = "home" } = useParams();
   const { pathname } = useLocation();
+  const { slug = pathname === "/pricing" ? "pricing" : "home" } = useParams();
   const [site, set] = useState<Site>();
   const [error, fail] = useState("");
   useEffect(() => {
@@ -379,7 +379,18 @@ export default function ShowcaseIndex() {
   const bios = people.flatMap((slug) =>
     pages.filter((p) => p.slug === slug && p.body.trim()),
   );
-  const page = pages.find((p) => p.slug === slug);
+  const page =
+    pages.find((p) => p.slug === slug) ??
+    (slug === "pricing"
+      ? {
+          slug,
+          title: "Pricing",
+          body: "For a personal quote, tell us where you’ll be, who’s coming and whether you’d like photographs, an interview film or both.",
+          film: "",
+          showcase: "",
+          published: true,
+        }
+      : undefined);
   const stories = pages.filter(
     (p) => !sections.includes(p.slug) && !people.includes(p.slug),
   );
@@ -393,6 +404,13 @@ export default function ShowcaseIndex() {
         selected.find((f) => f.slug === p.showcase)?.path ||
         ""
     ];
+  const storyImage = (story: Page) =>
+    selected.find(
+      (f) =>
+        f.slug === story.showcase &&
+        urls[f.path] &&
+        urls[f.path] !== cover(story),
+    )?.path;
   const collection = selected
     .map((f) => ({
       image: urls[f.path],
@@ -459,7 +477,17 @@ export default function ShowcaseIndex() {
                     </div>
                   </section>
                 )}
-                <article className="paper">
+                <article
+                  className={home && !page.film ? "work-heading" : "paper"}
+                >
+                  {home && !page.film && (
+                    <Link to="/showcase">Selected stories</Link>
+                  )}
+                  {slug === "pricing" && (
+                    <Link className="quote-link" to="/book">
+                      Request a quote ↗
+                    </Link>
+                  )}
                   {slug !== "home" && <p>{page.body}</p>}
                   {!page.film && home && <Reels />}
                   {page.film?.startsWith("films/") ? (
@@ -493,10 +521,16 @@ export default function ShowcaseIndex() {
                       key={p.slug}
                       to={"/stories/" + p.slug}
                     >
-                      {cover(p) && <img src={cover(p)} alt="" />}
+                      {cover(p) && (
+                        <img
+                          loading="lazy"
+                          src={urls[storyImage(p) || ""] || cover(p)}
+                          alt=""
+                        />
+                      )}
                       <small>STORY / {String(i + 1).padStart(2, "0")}</small>
                       <h2 className="serif">{p.title}</h2>
-                      {p.teaser && <p>{p.teaser}</p>}
+                      {!home && p.teaser && <p>{p.teaser}</p>}
                       <span className="story-label">Read the story</span>
                     </Link>
                   ))}
@@ -528,7 +562,7 @@ export default function ShowcaseIndex() {
               </>
             )}
 
-            {home && <NameStory images={frames} hue={intro?.hue} />}
+            {home && <NameStory images={frames.slice(-3)} hue={intro?.hue} />}
             {home && about && (
               <section className="about-link">
                 <small>Hetu &amp; Uravi</small>
@@ -558,7 +592,7 @@ export default function ShowcaseIndex() {
                     ))}
                   </section>
                 )}
-                <NameStory images={frames} hue={intro?.hue} />
+
                 <section className="further">
                   {pages
                     .filter((p) => ["mission", "experience"].includes(p.slug))
@@ -594,6 +628,7 @@ export default function ShowcaseIndex() {
         <div>
           <Link to="/showcase">Stories</Link>
           <Link to="/stories/about">About us</Link>
+          <Link to="/pricing">Pricing</Link>
           <Link to="/client">Client portal</Link>
           <Link to="/studio">Photographer Studio</Link>
           <button

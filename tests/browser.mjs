@@ -128,7 +128,8 @@ try {
   await page.locator(".bios a").first().click();
   await page.getByText("Hetu's story").waitFor();
   await page.goBack();
-
+  assert.equal(await page.locator(".origin").count(), 0);
+  await page.locator(".signature").click();
   await page.getByRole("button", { name: "H", exact: true }).click();
   await page.getByText("H is for Hetu.").waitFor();
   await page.getByRole("button", { name: "U", exact: true }).click();
@@ -155,7 +156,8 @@ try {
   await page.locator(".print-view .sc-shot").first().waitFor();
   await page.getByRole("button", { name: "Silver" }).click();
   assert.equal(await page.locator(".print-2 .sc-shot").count(), 1);
-  await page.getByText("Inquire").click();
+  await page.locator(".end").getByText("Pricing").click();
+  await page.getByText("Request a quote ↗").click();
   await page.locator(".choices button").first().click();
   await page.locator(".choices").last().locator("button").click();
   await page.fill("[name=name]", "Test");
@@ -395,6 +397,13 @@ try {
   const menu = () =>
     page.getByRole("button", { name: "Menu", exact: true }).click();
   assert.equal(await page.getByText("Audit", { exact: true }).count(), 0);
+  await menu();
+  await page.getByRole("button", { name: "Pricing", exact: true }).click();
+  await page.locator("textarea[name=body]").fill("Portraits by request");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByText("Saved", { exact: true }).waitFor();
+  assert.equal(bio.slug, "pricing");
+  assert.equal(bio.published, false);
   await menu();
   await page.getByRole("button", { name: /Hetu’s workspace/ }).click();
   await page.locator("textarea[name=body]").fill("A portrait in my own words.");

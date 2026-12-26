@@ -16,28 +16,16 @@ async function selection(db, pages) {
         .eq("slug", "himanee")
         .eq("published", true),
     ));
-  if (
-    !stories.some(
-      (p) => p.slug === "himanee" && (!p.showcase || p.showcase === graduation),
-    )
-  )
-    return null;
-  if (
-    await result(
-      db
-        .from("galleries")
-        .select("id")
-        .eq("public_slug", graduation)
-        .maybeSingle(),
-    )
-  )
-    return null;
+  if (!stories.some((p) => p.slug === "himanee" && !p.showcase)) return null;
+  // Review builds can illustrate the published story with the original
+  // public thumbnails even after a private copy arrives in Studio.
+  // Never read the client copy here. A linked edit takes precedence.
   const photos = images.map((_, id) => ({ id, thumb_path: "print-" + id }));
   return {
     g: {
       public_slug: graduation,
       title: "Himanee’s graduation",
-      cover_path: "print-" + images.indexOf(cover),
+      cover_path: "print-" + Math.max(0, images.indexOf(cover)),
     },
     photos,
     urls: Object.fromEntries(images.map((url, i) => ["print-" + i, url])),

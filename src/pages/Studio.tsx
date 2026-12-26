@@ -1,3 +1,4 @@
+import repair from "../../supabase/repair-feedback.sql?raw";
 import { useDesk, Personal, today } from "./Desk";
 import { processImage } from "../lib/image";
 import { Calendar } from "./Calendar";
@@ -54,7 +55,7 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
             delete (row as Record<string, unknown>)[field];
         setBusy(true);
         const { error } = await (page
-          ? people.includes(page.slug)
+          ? people.includes(page.slug) || page.slug === "pricing"
             ? db.from("pages").upsert({ ...row, slug: page.slug })
             : db.from("pages").update(row).eq("slug", page.slug)
           : db.from("pages").insert(row));
@@ -84,12 +85,16 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
           ? "Who we are · shared introduction"
           : people.includes(page?.slug || "")
             ? "Your personal bio"
-            : "Copy"}
+            : page?.slug === "pricing"
+              ? "Packages, rates and inclusions · visible to everyone when published"
+              : "Copy"}
         <textarea
           name="body"
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          required={people.includes(page?.slug || "")}
+          required={
+            page?.slug === "pricing" || people.includes(page?.slug || "")
+          }
         />
         {page && ["about", ...people].includes(page.slug) && (
           <>
@@ -122,7 +127,7 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
             />
           </label>
         </>
-      ) : (
+      ) : page?.slug === "pricing" ? null : (
         <label>
           Short introduction for the preview card
           <input
@@ -188,40 +193,46 @@ function Editor({ page, reload }: { page?: Page; reload: () => void }) {
           )}
         </>
       )}
-      <label>
-        Public gallery slug (after /p/)
-        <input
-          list="published-galleries"
-          name="showcase"
-          defaultValue={page?.showcase}
-        />
-      </label>
-      <label>
-        Film URL (including Instagram Reels) or uploaded file
-        <input value={film} onChange={(e) => setFilm(e.target.value)} />
-      </label>
-      <label>
-        Upload MP4 or WebM
-        <input
-          type="file"
-          accept="video/mp4,video/webm"
-          disabled={busy}
-          onChange={async (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            const path =
-              "films/" +
-              crypto.randomUUID() +
-              (f.type === "video/webm" ? ".webm" : ".mp4");
-            setBusy(true);
-            show("Uploading…");
-            const { error } = await db.storage.from("photos").upload(path, f);
-            if (!error) setFilm(path);
-            setBusy(false);
-            show(error?.message || "Uploaded. Save to attach.");
-          }}
-        />
-      </label>
+      {page?.slug !== "pricing" && (
+        <>
+          <label>
+            Public gallery slug (after /p/)
+            <input
+              list="published-galleries"
+              name="showcase"
+              defaultValue={page?.showcase}
+            />
+          </label>
+          <label>
+            Film URL (including Instagram Reels) or uploaded file
+            <input value={film} onChange={(e) => setFilm(e.target.value)} />
+          </label>
+          <label>
+            Upload MP4 or WebM
+            <input
+              type="file"
+              accept="video/mp4,video/webm"
+              disabled={busy}
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const path =
+                  "films/" +
+                  crypto.randomUUID() +
+                  (f.type === "video/webm" ? ".webm" : ".mp4");
+                setBusy(true);
+                show("Uploading…");
+                const { error } = await db.storage
+                  .from("photos")
+                  .upload(path, f);
+                if (!error) setFilm(path);
+                setBusy(false);
+                show(error?.message || "Uploaded. Save to attach.");
+              }}
+            />
+          </label>
+        </>
+      )}
       <label>
         <input
           type="checkbox"
@@ -267,6 +278,9 @@ export default function Studio({ session }: { session: Session }) {
   const due = desk.tasks.filter((t) => !t.done && t.due <= today()).length;
   const name =
     desk.seat === "hetu" ? "Hetu" : desk.seat === "urav" ? "Uravi" : "";
+  const project = import.meta.env.VITE_SUPABASE_URL?.match(
+    /^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/,
+  )?.[1];
   const tabs = [
     "Galleries",
     "Website",
@@ -281,6 +295,8 @@ export default function Studio({ session }: { session: Session }) {
     "Stories & films",
     "Overview",
     "Settings",
+    "Pricing",
+    "About us",
   ];
   const [menu, toggle] = useState(false);
   const [tab, choose] = useState(0);
@@ -306,7 +322,7 @@ export default function Studio({ session }: { session: Session }) {
       setRows(data as Entry[]);
       return;
     }
-    if ([1, 9, 10].includes(tab)) {
+    if ([1, 9, 10, 13, 14].includes(tab)) {
       const { data } = await db
         .from("galleries")
         .select("public_slug,title")
@@ -315,13 +331,13 @@ export default function Studio({ session }: { session: Session }) {
     }
     const { data, error } = await db
       .from(
-        [9, 10].includes(tab)
+        [9, 10, 13, 14].includes(tab)
           ? "pages"
           : ["", "pages", "slots", "inquiries", "", "gallery_feedback"][tab],
       )
       .select(tab === 5 ? "*,galleries(title)" : "*")
       .order(
-        [9, 10].includes(tab)
+        [9, 10, 13, 14].includes(tab)
           ? "slug"
           : ["", "slug", "starts", "created_at", "at", "created_at"][tab],
         {
@@ -330,9 +346,19 @@ export default function Studio({ session }: { session: Session }) {
       );
     if (current.current !== tab) return;
     if (error) return show(error.message);
-    if ([1, 9, 10].includes(tab))
-      setPages(editablePages(data as unknown as Page[]));
-    else setRows(data as unknown as Entry[]);
+    if ([1, 9, 10, 13, 14].includes(tab)) {
+      const items = editablePages(data as unknown as Page[]);
+      if (!items.some((p) => p.slug === "pricing"))
+        items.push({
+          slug: "pricing",
+          title: "Pricing",
+          body: "",
+          showcase: "",
+          film: "",
+          published: false,
+        });
+      setPages(items);
+    } else setRows(data as unknown as Entry[]);
   }
   useEffect(() => {
     void load();
@@ -354,7 +380,7 @@ export default function Studio({ session }: { session: Session }) {
         <Link className="serif" to="/">
           <Wordmark />
         </Link>
-        {[9, 0, 4, 6, 2, 3, 7, 8, 5, 1, 10, 12].map((i) => (
+        {[9, 0, 4, 6, 2, 3, 7, 8, 5, 1, 10, 13, 14, 12].map((i) => (
           <button
             key={i}
             aria-pressed={tab === i}
@@ -381,14 +407,56 @@ export default function Studio({ session }: { session: Session }) {
         ) : (
           <div className="page">
             <h1 className="serif">{tabs[tab]}</h1>
-            <p role="status">{message}</p>
+            {tab === 5 &&
+            /gallery_feedback.*(schema cache|does not exist)/i.test(message) ? (
+              <section className="paper">
+                <h2>Finish setting up feedback</h2>
+                <p>
+                  Copy the complete script, run it once in this Studio’s SQL
+                  Editor, then refresh this page.
+                </p>
+                <button
+                  className="btn solid"
+                  onClick={async (e) => {
+                    const button = e.currentTarget;
+                    try {
+                      await navigator.clipboard.writeText(repair);
+                      button.textContent = "Copied ✓";
+                    } catch {
+                      button.textContent = "Select the script below";
+                    }
+                  }}
+                >
+                  Copy setup SQL
+                </button>{" "}
+                {project && (
+                  <a
+                    href={
+                      "https://supabase.com/dashboard/project/" +
+                      project +
+                      "/sql/new"
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open SQL Editor ↗
+                  </a>
+                )}
+                <details>
+                  <summary>Review script</summary>
+                  <textarea readOnly value={repair} />
+                </details>
+              </section>
+            ) : (
+              <p role="status">{message}</p>
+            )}
             {tab === 5 && !rows.length && !message && (
               <p>
                 Client notes and testimonials will appear here. Only consented
                 quotes can be published.
               </p>
             )}
-            {[1, 10].includes(tab) && (
+            {[1, 10, 13, 14].includes(tab) && (
               <>
                 <datalist id="published-galleries">
                   {options.map((g) => (
@@ -397,6 +465,29 @@ export default function Studio({ session }: { session: Session }) {
                     </option>
                   ))}
                 </datalist>
+                {tab === 14 && (
+                  <p>
+                    Edit the shared introduction here. Each photographer can
+                    publish a portrait and personal bio from their own
+                    workspace.{" "}
+                    <button className="btn" onClick={() => choose(9)}>
+                      My bio
+                    </button>
+                  </p>
+                )}
+                {tab === 13 && (
+                  <p>
+                    Private client quotes stay in shoot planning.{" "}
+                    <Link to="/pricing">View public pricing ↗</Link>
+                  </p>
+                )}
+                {tab === 1 && (
+                  <p>
+                    The slideshow uses public gallery covers and starred
+                    photographs. Review your selection in Galleries before
+                    turning on public access.
+                  </p>
+                )}
                 {tab === 10 && (
                   <details>
                     <summary>＋ New story</summary>
@@ -405,12 +496,18 @@ export default function Studio({ session }: { session: Session }) {
                 )}
                 {pages
                   .filter((p) =>
-                    tab === 1
-                      ? sections.includes(p.slug)
-                      : !sections.includes(p.slug) && !people.includes(p.slug),
+                    tab === 13
+                      ? p.slug === "pricing"
+                      : tab === 14
+                        ? p.slug === "about"
+                        : tab === 1
+                          ? sections.includes(p.slug) &&
+                            !["about", "pricing"].includes(p.slug)
+                          : !sections.includes(p.slug) &&
+                            !people.includes(p.slug),
                   )
                   .map((p) => (
-                    <details key={p.slug}>
+                    <details key={p.slug} open={tab >= 13 || undefined}>
                       <summary>
                         {p.slug === "about"
                           ? "Who we are"

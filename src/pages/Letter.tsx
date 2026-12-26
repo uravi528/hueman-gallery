@@ -82,7 +82,7 @@ export function Letter({ gallery: g }: { gallery: Gallery }) {
   }
   if (!text.trim()) return null;
   return (
-    <details className="letter">
+    <details name="album" className="letter">
       <summary>A letter from {signature}</summary>
       <div>
         <p>{greeting}</p>
@@ -101,7 +101,7 @@ export function Feedback({ slug, code }: { slug: string; code: string }) {
   const [status, show] = useState("");
   const [busy, wait] = useState(false);
   return (
-    <details className="reply">
+    <details name="album" className="reply">
       <summary>Leave us a note</summary>
       <form
         className="paper"
